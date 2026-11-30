@@ -1,0 +1,102 @@
+{
+  "source_repository": "https://github.com/natosit-dev/medilacra",
+  "source_ref": "main",
+  "source_commit": "9a55f0f2dc7f120a98021ac0d9def43e83bc8b5b",
+  "import_date": "2026-11-30",
+  "scope": "Raw entity generation and DuckDB persistence baseline; no DALI generators yet",
+  "source_license": "AGPL-3.0",
+  "files": [
+    {
+      "path": "LICENSE",
+      "git_blob_sha": "9266e183893f80a72ad9995ec9f24a05720cae74",
+      "mode": "100644"
+    },
+    {
+      "path": "data/scenario_profiles/MediLacra_Health_System.yaml",
+      "git_blob_sha": "b5ef27c49e5220dbd4211411d2998455e4fb9b91",
+      "mode": "100644"
+    },
+    {
+      "path": "hl7_demo/__init__.py",
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "100644"
+    },
+    {
+      "path": "hl7_demo/generators.py",
+      "git_blob_sha": "5e58a02715955d53e07b98952cad542dd2a8deb6",
+      "mode": "100644"
+    },
+    {
+      "path": "hl7_demo/models.py",
+      "git_blob_sha": "b6f7998e62352cca95ccfc20e8176b0248e93b64",
+      "mode": "100644"
+    },
+    {
+      "path": "hl7_demo/refdata.py",
+      "git_blob_sha": "3f5ca9138a0af757a60629ed8694300774cb598c",
+      "mode": "100644"
+    },
+    {
+      "path": "hl7_demo/utils.py",
+      "git_blob_sha": "8b5fd2bfc7e5268bb37875586df4ec13def7f4f8",
+      "mode": "100644"
+    },
+    {
+      "path": "ref/address.csv",
+      "git_blob_sha": "12d8f3ae7fe0a23e4fc4c92a013cf4b78f9ef3c1",
+      "mode": "100644"
+    },
+    {
+      "path": "storage_duckdb_entities.py",
+      "git_blob_sha": "4ce93f645d15366c31ddfbc9ec5b7831222be6b6",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/__init__.py",
+      "git_blob_sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/conftest.py",
+      "git_blob_sha": "7f53b2721f80db1bae8524980f96937a8817397d",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/test_db_utils.py",
+      "git_blob_sha": "e89f0faaa49bb7cc96e7a932228948b99e776aba",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/test_log_utils.py",
+      "git_blob_sha": "1c97b7507be02d00b0497b567a8922924473255e",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/test_storage_duckdb_entities.py",
+      "git_blob_sha": "712b3d5ede8a03b4b10c290471d26f681a2887e8",
+      "mode": "100644"
+    },
+    {
+      "path": "utils/db.py",
+      "git_blob_sha": "9c7b7d25c59f17d43c84406df1cc9e1a4058af90",
+      "mode": "100644"
+    },
+    {
+      "path": "utils/log_utils.py",
+      "git_blob_sha": "bcfda14bd5e4ba1140c41e6522cee0c4942776ce",
+      "mode": "100644"
+    },
+    {
+      "path": "utils/scenario_profile.py",
+      "git_blob_sha": "d502b78d3e0339c6a1021399c0780bcaa0ec4449",
+      "mode": "100644"
+    }
+  ],
+  "added_or_adapted": [
+    "README.md",
+    "requirements.txt",
+    "docs/baseline-manifest.json"
+  ],
+  "excluded": "All remaining upstream paths, including temporary upload files, hard-coded API configuration, message builders, UI, external integrations, other experiments, and unneeded reference artifacts.",
+  "verification": "Each imported blob was recreated in the destination and its SHA matched the source; runtime tests not executed."
+}

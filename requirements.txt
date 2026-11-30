@@ -1,0 +1,6 @@
+# Raw entity generation and DuckDB persistence baseline
+faker>=25.0
+pandas>=2.2
+duckdb>=1.0
+PyYAML>=6.0
+pytest>=8.0
