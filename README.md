@@ -32,4 +32,13 @@ No FHIR, HL7 message serialization, PIQI, SMART on FHIR or UI is added in this r
 python -m hl7_demo.inspect_reality --patients 3 --encounters-per-patient 3 --seed 43 --as-of 2026-11-30 --exercise-reactions --out output/dali-longitudinal-exercise.json
 ```
 
-The exercise deliberately produces an allergic, nonallergic and no-reaction outcome for each patient's three visits. Ordinary generation uses [JSON controls](config/generation.json); override them with `--config PATH`. Omit `--encounters-per-patient` for the one-visit default. See [decisions and scope](docs/DALI-007-013.md). No new database tables or downstream representations yet.
+The exercise deliberately produces an allergic, nonallergic and no-reaction outcome for each patient's three visits. Ordinary generation uses [JSON controls](config/generation.json); override them with `--config PATH`. Omit `--encounters-per-patient` for the one-visit default. See [decisions and scope](docs/DALI-007-013.md). No downstream representations yet.
+
+## Persist and inspect reality in DuckDB
+
+```bash
+python -m hl7_demo.persist_reality --db output/dali.duckdb import output/dali-longitudinal-exercise.json
+python -m hl7_demo.persist_reality --db output/dali.duckdb list
+```
+
+See [DALI-014](docs/DALI-014.md) for schema, run-scoped identity, import/export and the exposure history view. The inherited main-schema storage remains unchanged; DALI's full-fidelity records live in the `dali` schema. No new dependencies.
