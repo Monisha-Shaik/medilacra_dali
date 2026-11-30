@@ -34,11 +34,13 @@ def source_provenance():
 
 def generate(count: int, seed: int | None = None, exercise_reactions: bool = False,
              *, encounters_per_patient: int | None = None,
-             as_of: str | None = None, config_path: Path | None = None) -> dict:
+             as_of: str | None = None, config_path: Path | None = None,
+             config_overrides: dict | None = None) -> dict:
     if count < 1:
         raise ValueError("Patient count must be positive")
-    overrides = {} if encounters_per_patient is None else {
-        "encounters_per_patient": encounters_per_patient}
+    overrides = dict(config_overrides or {})
+    if encounters_per_patient is not None:
+        overrides["encounters_per_patient"] = encounters_per_patient
     cfg = load_generation_config(config_path, overrides)
     cutoff = datetime.fromisoformat(as_of) if as_of else datetime.now().replace(microsecond=0)
     if cutoff.tzinfo is not None:
