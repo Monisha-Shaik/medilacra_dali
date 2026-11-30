@@ -139,3 +139,52 @@ class Patient:
     zip_code: str
     city: str
     state: str
+
+@dataclass
+class MedicationOrder:
+    order_id: str
+    patient_id: str
+    encounter_id: str
+    medication_id: str
+    ordering_provider_id: str
+    ordered_at: str
+    dose: float
+    dose_unit: str
+    route: str
+    status: str
+
+
+@dataclass
+class MedicationAdministration:
+    administration_id: str
+    patient_id: str
+    encounter_id: str
+    order_id: str | None
+    medication_id: str
+    administered_at: str
+    dose: float
+    dose_unit: str
+    route: str
+    administering_provider_id: str | None
+
+
+@dataclass
+class PatientAllergy:
+    allergy_id: str
+    patient_id: str
+    allergen_id: str
+    onset_at: str
+    resolved_at: str | None
+
+
+@dataclass
+class AllergicReaction:
+    reaction_event_id: str
+    allergy_id: str
+    patient_id: str
+    encounter_id: str | None
+    administration_id: str
+    reaction_id: str
+    onset_at: str
+    resolved_at: str | None
+    severity: str

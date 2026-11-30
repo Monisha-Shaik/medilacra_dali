@@ -1,0 +1,17 @@
+[
+  {
+    "reaction_id": "RXN-001",
+    "name": "Urticaria",
+    "body_system": "Cutaneous"
+  },
+  {
+    "reaction_id": "RXN-002",
+    "name": "Angioedema",
+    "body_system": "Cutaneous / mucosal"
+  },
+  {
+    "reaction_id": "RXN-003",
+    "name": "Bronchospasm",
+    "body_system": "Respiratory"
+  }
+]
