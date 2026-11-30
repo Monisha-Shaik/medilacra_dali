@@ -23,14 +23,14 @@ def test_roundtrip_and_history(tmp_path, snapshot):
     assert export_snapshot(run, db) == snapshot
     with reader(db_path=str(db)) as con:
         for table in TABLES:
-            assert con.execute(f"SELECT count(*) FROM dali.dali.{table} WHERE run_id=?", [run]).fetchone()[0] == len(snapshot[table])
-        assert con.execute("""SELECT outcome_type,count(*) FROM dali.dali.exposure_history
+            assert con.execute(f"SELECT count(*) FROM dali.dali_reality.{table} WHERE run_id=?", [run]).fetchone()[0] == len(snapshot[table])
+        assert con.execute("""SELECT outcome_type,count(*) FROM dali.dali_reality.exposure_history
                               WHERE run_id=? GROUP BY outcome_type ORDER BY outcome_type""", [run]).fetchall() == [
             ("allergic_reaction", 3), ("no_reaction", 3), ("nonallergic_reaction", 3)]
-        assert con.execute("""SELECT count(*) FROM dali.dali.exposure_history
+        assert con.execute("""SELECT count(*) FROM dali.dali_reality.exposure_history
             WHERE run_id=? AND outcome_type='nonallergic_reaction' AND reaction_name='Nausea'""", [run]).fetchone()[0] == 3
         p = snapshot["patients"][0]
-        assert con.execute("SELECT gender, ethnicity, language, zip_code FROM dali.dali.patients WHERE run_id=? AND patient_id=?",
+        assert con.execute("SELECT gender, ethnicity, language, zip_code FROM dali.dali_reality.patients WHERE run_id=? AND patient_id=?",
                            [run, p["patient_id"]]).fetchone() == tuple(p[k] for k in ("gender", "ethnicity", "language", "zip_code"))
 
 
@@ -60,8 +60,8 @@ def test_independent_runs_can_share_raw_ids(tmp_path, snapshot):
     assert export_snapshot(first["run_id"], db) == snapshot
     assert export_snapshot(second["run_id"], db) == other
     with reader(db_path=str(db)) as con:
-        assert con.execute("SELECT count(*) FROM dali.dali.exposure_history").fetchone()[0] == 18
-        assert con.execute("SELECT count(*) FROM dali.dali.patients WHERE patient_id=?",
+        assert con.execute("SELECT count(*) FROM dali.dali_reality.exposure_history").fetchone()[0] == 18
+        assert con.execute("SELECT count(*) FROM dali.dali_reality.patients WHERE patient_id=?",
                            [snapshot["patients"][0]["patient_id"]]).fetchone()[0] == 2
 
 
@@ -104,9 +104,9 @@ def test_database_constraint_failure_rolls_back_every_table(tmp_path, snapshot):
     with pytest.raises(duckdb.ConstraintException):
         persist_snapshot(broken, db)
     with reader(db_path=str(db)) as con:
-        assert con.execute("SELECT count(*) FROM dali.dali.generation_runs").fetchone()[0] == 1
+        assert con.execute("SELECT count(*) FROM dali.dali_reality.generation_runs").fetchone()[0] == 1
         for table in TABLES:
-            assert con.execute(f"SELECT count(*) FROM dali.dali.{table}").fetchone()[0] == len(snapshot[table])
+            assert con.execute(f"SELECT count(*) FROM dali.dali_reality.{table}").fetchone()[0] == len(snapshot[table])
     assert export_snapshot(first["run_id"], db) == snapshot
 
 
@@ -117,7 +117,7 @@ def test_existing_mediLacra_storage_unchanged(tmp_path, snapshot):
     persist_snapshot(snapshot, db)
     with reader(db_path=str(db)) as con:
         assert con.execute("SELECT patient_name FROM main.patients").fetchone()[0] == "LEGACY"
-        assert con.execute("SELECT count(*) FROM dali.dali.patients").fetchone()[0] == 3
+        assert con.execute("SELECT count(*) FROM dali.dali_reality.patients").fetchone()[0] == 3
 
 
 def test_empty_exposure_population(tmp_path):
@@ -129,7 +129,7 @@ def test_empty_exposure_population(tmp_path):
     assert result["counts"]["medication_outcomes"] == 0
     assert export_snapshot(result["run_id"], db) == data
     with reader(db_path=str(db)) as con:
-        assert con.execute("SELECT count(*) FROM dali.dali.exposure_history").fetchone()[0] == 0
+        assert con.execute("SELECT count(*) FROM dali.dali_reality.exposure_history").fetchone()[0] == 0
 
 
 def test_catalog_name_independent(tmp_path, snapshot):
@@ -138,4 +138,24 @@ def test_catalog_name_independent(tmp_path, snapshot):
     assert export_snapshot(result["run_id"], db) == snapshot
     assert not persist_snapshot(snapshot, db)["imported"]
     with reader(db_path=str(db)) as con:
-        assert con.execute('SELECT count(*) FROM "renamed data".dali.exposure_history').fetchone()[0] == 9
+        assert con.execute('SELECT count(*) FROM "renamed data".dali_reality.exposure_history').fetchone()[0] == 9
+
+
+def test_reserved_catalog_rejected(tmp_path, snapshot):
+    db = tmp_path / "dali_reality.duckdb"
+    with pytest.raises(ValueError, match="Database catalog must not be named dali_reality"):
+        persist_snapshot(snapshot, db)
+    with reader(db_path=str(db)) as con:
+        assert con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema='dali_reality'").fetchone()[0] == 0
+
+
+def test_legacy_schema_not_silently_hidden(tmp_path, snapshot):
+    db = tmp_path / "older.duckdb"
+    with duckdb.connect(str(db)) as con:
+        con.execute("CREATE SCHEMA dali")
+        con.execute("CREATE TABLE dali.generation_runs (run_id TEXT)")
+        con.execute("INSERT INTO dali.generation_runs VALUES ('old-run')")
+    with pytest.raises(ValueError, match="Legacy DALI persistence schema"):
+        persist_snapshot(snapshot, db)
+    with reader(db_path=str(db)) as con:
+        assert con.execute("SELECT run_id FROM dali.generation_runs").fetchone()[0] == "old-run"

@@ -3,7 +3,7 @@ Date: 2026-11-30. Base: a3bae4cfc11164fcb999cf82a43adebf6778b433.
 Prior runtime evidence supplied by user: 19 tests passed, 108 inherited timestamp deprecation warnings; exercise produced 3 patients, 9 encounters/orders/administrations/outcomes, 3 allergies and 3 allergic reactions, with 3 of each outcome type.
 
 ## Design
-The inherited DuckDB connection utility is reused unchanged. Its main-schema patient/encounter tables omit raw fields and use global IDs; extending those tables in place would break the legacy contract or overwrite runs. DALI instead uses the same database file with a dedicated `dali` schema: generation_runs, medications, allergens, reactions, patients, encounters, patient_allergies, medication_orders, medication_administrations, allergic_reactions, medication_outcomes. Eleven tables total. Every clinical and reference primary key is (run_id, entity_id); foreign keys use the same run scope. Catalog entries are snapshotted per run, not shared across changing versions. Existing main tables and APIs remain unchanged.
+The inherited DuckDB connection utility is reused unchanged. Its main-schema patient/encounter tables omit raw fields and use global IDs; extending those tables in place would break the legacy contract or overwrite runs. DALI instead uses the same database file with a dedicated `dali_reality` schema: generation_runs, medications, allergens, reactions, patients, encounters, patient_allergies, medication_orders, medication_administrations, allergic_reactions, medication_outcomes. Eleven tables total. Every clinical and reference primary key is (run_id, entity_id); foreign keys use the same run scope. Catalog entries are snapshotted per run, not shared across changing versions. Existing main tables and APIs remain unchanged.
 
 One transaction creates the schema and imports the run, all catalogs, and all entities. The Python validator checks current longitudinal shape, required fields, link integrity, same-patient/encounter consistency, timing, susceptibility, actor attribution, and exactly one outcome per administration. DuckDB enforces composite primary and foreign keys plus selected uniqueness. No upsert/delete of persisted reality. A constraint failure rolls back the transaction.
 
@@ -25,7 +25,7 @@ Use the run_id printed by import or list. Import the same JSON twice to verify i
 ```sql
 SELECT run_id, patient_id, ingredient_name, administered_at, outcome_type,
        reaction_name, reaction_onset_at, reaction_resolved_at
-FROM dali.dali.exposure_history
+FROM dali_reality.exposure_history
 WHERE run_id = ?
 ORDER BY patient_id, administered_at;
 ```
@@ -35,3 +35,6 @@ Eight new tests cover roundtrip, history, re-import, collision rejection, cross-
 
 ## Correction — catalog/schema collision
 User local test at cb31f549: 8 failed, 19 passed. All 8 failures were the same BinderException in schema creation: the filename dali.duckdb creates a catalog named dali, which is ambiguous with the schema dali. No persistence tests reached their intended assertions. Resolve the actual catalog with current_database(), quote its identifier, and use three-part names in schema DDL, DML, view definitions and the inspection CLI. Foreign key targets are within the same schema and use unqualified table names. Existing tests retain dali.duckdb and explicitly query dali.dali.<table>; add a second filename with spaces. No change to logical schema or generated data. In the SQL example above, dali.dali is the catalog/schema pair for output/dali.duckdb; for a differently named file, replace the first component with its catalog name. Runtime validation pending.
+
+## Second correction — eliminate the collision
+User local test at 13501f7: 8 failed, 20 passed. Fully qualified names allowed the tables to be created, but creating exposure_history still raised the same ambiguity. The alternate-filename regression passed. Rather than keep patching individual bindings, reserve a different schema name, dali_reality; reject a file catalog of that name with a clear error. All typed tables, constraints, CLI operations and the view remain. View body references are schema-qualified to avoid embedding a file-specific catalog. Existing tests still use dali.duckdb; explicit SQL names now use dali.dali_reality.<table> or dali_reality.<table>. Add tests for the reserved filename and for detecting an earlier development schema instead of silently hiding its data. Failed transactions are expected to roll back; do not delete a database to retest. No migration is attempted for any successfully persisted old-schema database. Runtime execution pending: DuckDB unavailable in author environment.

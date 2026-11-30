@@ -79,14 +79,28 @@ def canonical_json(data):
     return json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
+REALITY_SCHEMA = "dali_reality"
+
+
 def qualified_schema(con):
-    """Resolve the catalog explicitly; its name can equal the schema name."""
+    """Resolve the connected catalog and reserve a distinct reality schema name."""
     catalog = con.execute("SELECT current_database()").fetchone()[0]
-    return '"' + catalog.replace('"', '""') + '".dali'
+    if catalog.lower() == REALITY_SCHEMA:
+        raise ValueError("Database catalog must not be named dali_reality; use dali.duckdb")
+    return '"' + catalog.replace('"', '""') + '".' + REALITY_SCHEMA
 
 
 def _schema(con):
     schema = qualified_schema(con)
+    # A prior development build could have successfully imported into a
+    # differently named database. Do not silently hide its persisted runs.
+    legacy = con.execute("""
+        SELECT count(*) FROM information_schema.tables
+        WHERE table_catalog = current_database()
+          AND table_schema = 'dali' AND table_name = 'generation_runs'
+    """).fetchone()[0]
+    if legacy:
+        raise ValueError("Legacy DALI persistence schema detected; export its snapshots before migration")
     con.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
     con.execute(f"""CREATE TABLE IF NOT EXISTS {schema}.generation_runs (
         run_id TEXT PRIMARY KEY, snapshot_sha256 TEXT NOT NULL UNIQUE,
@@ -117,13 +131,13 @@ def _schema(con):
                COALESCE(r.resolved_at, o.nonallergic_resolved_at) AS reaction_resolved_at,
                COALESCE(r.severity, o.nonallergic_severity) AS reaction_severity,
                r.allergy_id
-        FROM {schema}.medication_administrations a
-        JOIN {schema}.medications m USING (run_id, medication_id)
-        JOIN {schema}.medication_outcomes o USING (run_id, administration_id)
-        LEFT JOIN {schema}.allergic_reactions r ON r.run_id=o.run_id
+        FROM {REALITY_SCHEMA}.medication_administrations a
+        JOIN {REALITY_SCHEMA}.medications m USING (run_id, medication_id)
+        JOIN {REALITY_SCHEMA}.medication_outcomes o USING (run_id, administration_id)
+        LEFT JOIN {REALITY_SCHEMA}.allergic_reactions r ON r.run_id=o.run_id
             AND r.reaction_event_id=o.allergic_reaction_event_id
-        LEFT JOIN {schema}.reactions rr ON rr.run_id=r.run_id AND rr.reaction_id=r.reaction_id
-        LEFT JOIN {schema}.reactions nr ON nr.run_id=o.run_id AND nr.reaction_id=o.nonallergic_reaction_id
+        LEFT JOIN {REALITY_SCHEMA}.reactions rr ON rr.run_id=r.run_id AND rr.reaction_id=r.reaction_id
+        LEFT JOIN {REALITY_SCHEMA}.reactions nr ON nr.run_id=o.run_id AND nr.reaction_id=o.nonallergic_reaction_id
     """)
 
 

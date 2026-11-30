@@ -41,6 +41,6 @@ python -m hl7_demo.persist_reality --db output/dali.duckdb import output/dali-lo
 python -m hl7_demo.persist_reality --db output/dali.duckdb list
 ```
 
-See [DALI-014](docs/DALI-014.md) for schema, run-scoped identity, import/export and the exposure history view. The inherited main-schema storage remains unchanged; DALI's full-fidelity records live in the `dali` schema. No new dependencies.
+See [DALI-014](docs/DALI-014.md) for schema, run-scoped identity, import/export and the exposure history view. The inherited main-schema storage remains unchanged; DALI's full-fidelity records live in the `dali_reality` schema. No new dependencies.
 
-DuckDB names the database catalog after the file stem. For `output/dali.duckdb`, use `dali.dali.exposure_history` in direct SQL; the first `dali` is the catalog and the second is the schema. The persistence CLI resolves the catalog automatically.
+DuckDB names the database catalog after the file stem. For `output/dali.duckdb`, use `dali_reality.exposure_history` (or `dali.dali_reality.exposure_history`) in direct SQL. The persistence CLI resolves the catalog automatically. The filename stem `dali_reality` is reserved to prevent catalog/schema ambiguity.
