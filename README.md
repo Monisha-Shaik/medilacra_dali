@@ -1,6 +1,6 @@
 # medilacra_dali
 
-**Medilacra Drug Allergy Investigations (DALI)**
+**Medilacra Drug Allergy Labeling Investigations (DALI)**
 
 Experimental extension of MediLacra's synthetic clinical reality generators. The initial goal is to generate linked patient, encounter, medication and allergy realities before introducing any message representation or clinical inference.
 
