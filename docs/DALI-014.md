@@ -25,10 +25,13 @@ Use the run_id printed by import or list. Import the same JSON twice to verify i
 ```sql
 SELECT run_id, patient_id, ingredient_name, administered_at, outcome_type,
        reaction_name, reaction_onset_at, reaction_resolved_at
-FROM dali.exposure_history
+FROM dali.dali.exposure_history
 WHERE run_id = ?
 ORDER BY patient_id, administered_at;
 ```
 
 ## Validation and scope
 Eight new tests cover roundtrip, history, re-import, collision rejection, cross-run raw ID reuse, legacy snapshot fallback, broken relationships, transactional rollback, coexistence with main-schema storage, and empty exposure runs. Runtime validation pending in user's environment. No changes to clinical model, clinical assumptions, documentation, Streamlit or FHIR. No external dependencies.
+
+## Correction — catalog/schema collision
+User local test at cb31f549: 8 failed, 19 passed. All 8 failures were the same BinderException in schema creation: the filename dali.duckdb creates a catalog named dali, which is ambiguous with the schema dali. No persistence tests reached their intended assertions. Resolve the actual catalog with current_database(), quote its identifier, and use three-part names in schema DDL, DML, view definitions and the inspection CLI. Foreign key targets are within the same schema and use unqualified table names. Existing tests retain dali.duckdb and explicitly query dali.dali.<table>; add a second filename with spaces. No change to logical schema or generated data. In the SQL example above, dali.dali is the catalog/schema pair for output/dali.duckdb; for a differently named file, replace the first component with its catalog name. Runtime validation pending.

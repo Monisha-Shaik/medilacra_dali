@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from storage_dali import persist_snapshot, export_snapshot, list_runs
+from storage_dali import persist_snapshot, export_snapshot, list_runs, qualified_schema
 from utils.db import reader, get_db_path
 
 
@@ -33,9 +33,10 @@ def main():
         print(f"Wrote {args.out}")
     else:
         with reader(db_path=str(db)) as con:
-            rows = con.execute("""SELECT patient_id,ingredient_name,administered_at,outcome_type,
+            schema = qualified_schema(con)
+            rows = con.execute(f"""SELECT patient_id,ingredient_name,administered_at,outcome_type,
                 reaction_name,reaction_onset_at,reaction_resolved_at
-                FROM dali.exposure_history WHERE run_id=? ORDER BY patient_id,administered_at""",
+                FROM {schema}.exposure_history WHERE run_id=? ORDER BY patient_id,administered_at""",
                 [args.run_id])
             names = [d[0] for d in rows.description]
             print(json.dumps([dict(zip(names, row)) for row in rows.fetchall()], indent=2, default=str))

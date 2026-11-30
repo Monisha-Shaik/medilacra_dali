@@ -79,9 +79,16 @@ def canonical_json(data):
     return json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
+def qualified_schema(con):
+    """Resolve the catalog explicitly; its name can equal the schema name."""
+    catalog = con.execute("SELECT current_database()").fetchone()[0]
+    return '"' + catalog.replace('"', '""') + '".dali'
+
+
 def _schema(con):
-    con.execute("CREATE SCHEMA IF NOT EXISTS dali")
-    con.execute("""CREATE TABLE IF NOT EXISTS dali.generation_runs (
+    schema = qualified_schema(con)
+    con.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
+    con.execute(f"""CREATE TABLE IF NOT EXISTS {schema}.generation_runs (
         run_id TEXT PRIMARY KEY, snapshot_sha256 TEXT NOT NULL UNIQUE,
         persistence_schema_version INTEGER NOT NULL,
         imported_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
@@ -95,12 +102,12 @@ def _schema(con):
         specs += [f"{name} {kind.rstrip('?')}" + ("" if kind.endswith("?") else " NOT NULL")
                   for name, kind in columns(table)]
         specs += [f"PRIMARY KEY (run_id, {pk})",
-                  "FOREIGN KEY (run_id) REFERENCES dali.generation_runs(run_id)"]
-        specs += [f"FOREIGN KEY (run_id, {field}) REFERENCES dali.{target}(run_id, {TABLES[target][0]})"
+                  "FOREIGN KEY (run_id) REFERENCES generation_runs(run_id)"]
+        specs += [f"FOREIGN KEY (run_id, {field}) REFERENCES {target}(run_id, {TABLES[target][0]})"
                   for field, target in REFERENCES.get(table, {}).items()]
         specs += [f"UNIQUE (run_id, {key})" for key in UNIQUE.get(table, [])]
-        con.execute(f"CREATE TABLE IF NOT EXISTS dali.{table} (" + ", ".join(specs) + ")")
-    con.execute("""CREATE OR REPLACE VIEW dali.exposure_history AS
+        con.execute(f"CREATE TABLE IF NOT EXISTS {schema}.{table} (" + ", ".join(specs) + ")")
+    con.execute(f"""CREATE OR REPLACE VIEW {schema}.exposure_history AS
         SELECT a.run_id, a.patient_id, a.encounter_id, a.order_id, a.administration_id,
                m.ingredient_name, a.medication_id, a.administered_at, a.dose, a.dose_unit,
                a.administration_actor_type, o.outcome_id, o.outcome_type,
@@ -110,13 +117,13 @@ def _schema(con):
                COALESCE(r.resolved_at, o.nonallergic_resolved_at) AS reaction_resolved_at,
                COALESCE(r.severity, o.nonallergic_severity) AS reaction_severity,
                r.allergy_id
-        FROM dali.medication_administrations a
-        JOIN dali.medications m USING (run_id, medication_id)
-        JOIN dali.medication_outcomes o USING (run_id, administration_id)
-        LEFT JOIN dali.allergic_reactions r ON r.run_id=o.run_id
+        FROM {schema}.medication_administrations a
+        JOIN {schema}.medications m USING (run_id, medication_id)
+        JOIN {schema}.medication_outcomes o USING (run_id, administration_id)
+        LEFT JOIN {schema}.allergic_reactions r ON r.run_id=o.run_id
             AND r.reaction_event_id=o.allergic_reaction_event_id
-        LEFT JOIN dali.reactions rr ON rr.run_id=r.run_id AND rr.reaction_id=r.reaction_id
-        LEFT JOIN dali.reactions nr ON nr.run_id=o.run_id AND nr.reaction_id=o.nonallergic_reaction_id
+        LEFT JOIN {schema}.reactions rr ON rr.run_id=r.run_id AND rr.reaction_id=r.reaction_id
+        LEFT JOIN {schema}.reactions nr ON nr.run_id=o.run_id AND nr.reaction_id=o.nonallergic_reaction_id
     """)
 
 
@@ -288,13 +295,14 @@ def persist_snapshot(data, db_path=None):
         con.execute("BEGIN TRANSACTION")
         try:
             _schema(con)
+            schema = qualified_schema(con)
             existing = con.execute(
-                "SELECT snapshot_sha256 FROM dali.generation_runs WHERE run_id=?", [run_id]).fetchone()
+                f"SELECT snapshot_sha256 FROM {schema}.generation_runs WHERE run_id=?", [run_id]).fetchone()
             if existing is not None:
                 _require(existing[0] == digest, "Run ID already exists with different snapshot")
                 imported = False
             else:
-                con.execute("""INSERT INTO dali.generation_runs
+                con.execute(f"""INSERT INTO {schema}.generation_runs
                     (run_id,snapshot_sha256,persistence_schema_version,source_revision,source_dirty,
                      seed,as_of,patient_count,exercise_reactions,generation,raw_snapshot)
                     VALUES (?,?,1,?,?,?,?,?,?,?,?)""",
@@ -306,7 +314,7 @@ def persist_snapshot(data, db_path=None):
                     rows = [[run_id] + [r[name] for name in names] for r in data[table]]
                     if rows:
                         placeholders = ",".join("?" for _ in range(len(names)+1))
-                        con.executemany(f"INSERT INTO dali.{table} (run_id,{','.join(names)}) VALUES ({placeholders})", rows)
+                        con.executemany(f"INSERT INTO {schema}.{table} (run_id,{','.join(names)}) VALUES ({placeholders})", rows)
                 imported = True
         except Exception:
             con.execute("ROLLBACK")
@@ -317,7 +325,8 @@ def persist_snapshot(data, db_path=None):
 
 def export_snapshot(run_id, db_path=None):
     with reader(db_path=str(db_path) if db_path is not None else None) as con:
-        row = con.execute("SELECT raw_snapshot, snapshot_sha256 FROM dali.generation_runs WHERE run_id=?",
+        schema = qualified_schema(con)
+        row = con.execute(f"SELECT raw_snapshot, snapshot_sha256 FROM {schema}.generation_runs WHERE run_id=?",
                           [run_id]).fetchone()
     if row is None:
         raise KeyError(run_id)
@@ -329,7 +338,8 @@ def export_snapshot(run_id, db_path=None):
 
 def list_runs(db_path=None):
     with reader(db_path=str(db_path) if db_path is not None else None) as con:
-        result = con.execute("""SELECT run_id,snapshot_sha256,source_revision,seed,as_of,patient_count,
-            exercise_reactions FROM dali.generation_runs ORDER BY imported_at,run_id""")
+        schema = qualified_schema(con)
+        result = con.execute(f"""SELECT run_id,snapshot_sha256,source_revision,seed,as_of,patient_count,
+            exercise_reactions FROM {schema}.generation_runs ORDER BY imported_at,run_id""")
         names = [d[0] for d in result.description]
         return [dict(zip(names, row)) for row in result.fetchall()]
