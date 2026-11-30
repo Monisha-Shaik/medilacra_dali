@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 from random import Random
 
-from .models import Patient, PatientAllergy, MedicationAdministration, AllergicReaction
+from .models import Patient, Encounter, PatientAllergy, MedicationAdministration, AllergicReaction
 from .medication_reference import (
     load_medications, load_allergens, load_reactions, new_id, timestamp,
     probability, active_at,
@@ -47,18 +47,23 @@ def gen_allergies(
 def gen_allergic_reactions(
     patient: Patient, administrations: list[MedicationAdministration],
     allergies: list[PatientAllergy], *, rng: Random | None = None,
-    reaction_probability: float = 0.8,
+    reaction_probability: float = 0.8, encounter: Encounter | None = None,
+    reaction_id: str | None = None,
 ) -> list[AllergicReaction]:
     """One possible manifestation per modeled exposure.
 
     Only ingredient-matched, active susceptibility can generate a reaction.
     The simple model places onset 1–60 minutes after exposure; onset may be
-    after discharge, so the reaction's encounter is not inferred here.
+    after discharge; attribute it only within a supplied encounter.
     No event means no reaction generated in this model, not proof of tolerance.
     """
     rng = rng if rng is not None else Random()
     probability(reaction_probability)
     meds, allergens, manifestations = load_medications(), load_allergens(), load_reactions()
+    if encounter is not None and encounter.patient_id != patient.patient_id:
+        raise ValueError("Encounter belongs to a different patient")
+    if reaction_id is not None and reaction_id not in manifestations:
+        raise ValueError("Unknown reaction manifestation")
     if any(a.patient_id != patient.patient_id for a in allergies + administrations):
         raise ValueError("Allergy or administration belongs to a different patient")
     if len({a.administration_id for a in administrations}) != len(administrations):
@@ -76,9 +81,14 @@ def gen_allergic_reactions(
             continue
         allergy = matching[0]
         onset = exposure + timedelta(minutes=rng.randint(1, 60))
+        encounter_id = None
+        if (encounter is not None and admin.encounter_id == encounter.encounter_id
+                and datetime.fromisoformat(encounter.admit_datetime) <= onset
+                <= datetime.fromisoformat(encounter.discharge_datetime)):
+            encounter_id = encounter.encounter_id
         results.append(AllergicReaction(
             new_id("REACT", rng), allergy.allergy_id, patient.patient_id,
-            None, admin.administration_id, rng.choice(list(manifestations)),
+            encounter_id, admin.administration_id, reaction_id or rng.choice(list(manifestations)),
             timestamp(onset), None, rng.choice(["mild", "moderate", "severe"]),
         ))
     return sorted(results, key=lambda r: r.onset_at)

@@ -50,5 +50,7 @@ def test_inspection_exercises_all_three_drugs():
         assert len(data[key]) == 3
     assert {a["medication_id"] for a in data["medication_administrations"]} == {
         "MED-001", "MED-002", "MED-003"}
+    assert {r["reaction_id"] for r in data["allergic_reactions"]} == {
+        "RXN-001", "RXN-002", "RXN-003"}
     for r in data["allergic_reactions"]:
         assert r["administration_id"] in {a["administration_id"] for a in data["medication_administrations"]}

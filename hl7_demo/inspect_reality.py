@@ -1,7 +1,6 @@
 """Inspect raw synthetic patient, encounter, medication and allergy records as JSON."""
 import argparse
 from dataclasses import asdict
-from datetime import datetime
 import json
 from pathlib import Path
 from random import Random
@@ -39,13 +38,8 @@ def generate(count: int, seed: int | None = None, exercise_reactions: bool = Fal
             p, e, orders, rng=rng, administration_probability=1 if exercise_reactions else .8)
         reactions = gen_allergic_reactions(
             p, administrations, allergies, rng=rng,
-            reaction_probability=1 if exercise_reactions else .8)
-        # Attribute an encounter only if the event occurs within its bounds.
-        for reaction in reactions:
-            if (datetime.fromisoformat(e.admit_datetime)
-                    <= datetime.fromisoformat(reaction.onset_at)
-                    <= datetime.fromisoformat(e.discharge_datetime)):
-                reaction.encounter_id = e.encounter_id
+            reaction_probability=1 if exercise_reactions else .8, encounter=e,
+            reaction_id=list(load_reactions())[i % 3] if exercise_reactions else None)
         for key, rows in (
             ("patients", [p]), ("encounters", [e]), ("patient_allergies", allergies),
             ("medication_orders", orders), ("medication_administrations", administrations),
