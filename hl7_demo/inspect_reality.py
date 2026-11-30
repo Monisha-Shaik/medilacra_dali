@@ -5,6 +5,8 @@ from datetime import datetime
 import json
 from pathlib import Path
 from random import Random
+from uuid import uuid4
+import subprocess
 
 from .generators import gen_patient
 from .allergies import gen_allergies, gen_allergic_reactions
@@ -17,13 +19,28 @@ from .longitudinal import gen_encounter_history
 from .reality_config import load_generation_config, load_dali_profile
 
 
+def source_provenance():
+    """Capture generation-time revision, not the later importer's revision."""
+    root = Path(__file__).resolve().parents[1]
+    try:
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root,
+                                           text=True, stderr=subprocess.DEVNULL).strip()
+        status = subprocess.check_output(["git", "status", "--porcelain"], cwd=root,
+                                         text=True, stderr=subprocess.DEVNULL)
+        return {"source_revision": revision, "source_dirty": bool(status.strip())}
+    except (OSError, subprocess.CalledProcessError):
+        return {"source_revision": None, "source_dirty": None}
+
+
 def generate(count: int, seed: int | None = None, exercise_reactions: bool = False,
              *, encounters_per_patient: int | None = None,
-             as_of: str | None = None, config_path: Path | None = None) -> dict:
+             as_of: str | None = None, config_path: Path | None = None,
+             config_overrides: dict | None = None) -> dict:
     if count < 1:
         raise ValueError("Patient count must be positive")
-    overrides = {} if encounters_per_patient is None else {
-        "encounters_per_patient": encounters_per_patient}
+    overrides = dict(config_overrides or {})
+    if encounters_per_patient is not None:
+        overrides["encounters_per_patient"] = encounters_per_patient
     cfg = load_generation_config(config_path, overrides)
     cutoff = datetime.fromisoformat(as_of) if as_of else datetime.now().replace(microsecond=0)
     if cutoff.tzinfo is not None:
@@ -34,6 +51,7 @@ def generate(count: int, seed: int | None = None, exercise_reactions: bool = Fal
     manifestations = list(load_allergic_manifestations())
     output = {
         "generation": {
+            "run_id": str(uuid4()), **source_provenance(),
             "count": count, "medication_allergy_seed": seed,
             "exercise_reactions": exercise_reactions,
             "as_of": cutoff.isoformat(sep=" "),
