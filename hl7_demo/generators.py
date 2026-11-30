@@ -189,6 +189,10 @@ def _choose_provider_specialty(hospital_service: str) -> Tuple[str, str]:
     if (hospital_service or "").upper() == "RAD":
         return "2085R0202X", "Diagnostic Radiology"
 
+    service_specialties = {"PC": "207Q00000X", "MED": "207R00000X", "ER": "207P00000X"}
+    code = service_specialties.get((hospital_service or "").upper())
+    if code:
+        return next(pair for pair in PROVIDER_SPECIALTIES if pair[0] == code)
     return random.choice(PROVIDER_SPECIALTIES)
 
 
@@ -341,6 +345,7 @@ def gen_patient() -> Patient:
 def gen_encounter(
     patient_id: str,
     profile: dict | None = None,
+    *, admit_at: datetime | None = None,
 ) -> Encounter:
     """
     Generate one encounter linked to a patient.
@@ -353,7 +358,7 @@ def gen_encounter(
     """
     try:
         # Generate a recent encounter lasting between one and six hours.
-        admit_dt = fake.date_time_between(
+        admit_dt = admit_at if admit_at is not None else fake.date_time_between(
             start_date="-14d",
             end_date="-1d",
         )

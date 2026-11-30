@@ -6,7 +6,7 @@ Experimental extension of MediLacra's synthetic clinical reality generators. The
 
 ## Baseline
 
-This is a scoped, source-preserving import of the raw entity generators and DuckDB persistence from [MediLacra main](https://github.com/natosit-dev/medilacra/tree/9a55f0f2dc7f120a98021ac0d9def43e83bc8b5b). See [the baseline manifest](docs/baseline-manifest.json) for exact source blob hashes and exclusions. Existing patient, encounter, observation and transaction generators are unchanged. Medication and allergy generators have not been implemented yet.
+This is a scoped, source-preserving import of the raw entity generators and DuckDB persistence from [MediLacra main](https://github.com/natosit-dev/medilacra/tree/9a55f0f2dc7f120a98021ac0d9def43e83bc8b5b). See [the baseline manifest](docs/baseline-manifest.json) for exact source blob hashes and exclusions. The original baseline is preserved in Git history. Subsequent DALI development adds medication and allergy generation and optional dated encounter history.
 
 The imported code retains the upstream AGPL v3 license; no relicensing is implied. The destination repository's initial GPL v2 template is superseded by the original upstream license for this baseline.
 
@@ -20,8 +20,16 @@ python -m pytest -q
 python -c 'from hl7_demo.generators import gen_patient, gen_encounter; p=gen_patient(); e=gen_encounter(p.patient_id); print(p); print(e)'
 ```
 
-The baseline has been checked for source blob identity but not executed as part of the import. This is synthetic test data only; never load real patient data or credentials into the repository.
+The baseline passed six local tests and the initial medication/allergy phase passed thirteen local tests, as reported by the user on 2026-11-30. This is synthetic test data only; never load real patient data or credentials into the repository.
 
 ## Scope
 
-No FHIR, HL7 message serialization, PIQI, SMART on FHIR, UI, or medication/allergy modeling is added in this baseline. Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
+No FHIR, HL7 message serialization, PIQI, SMART on FHIR or UI is added in this repository phase. Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
+
+## Inspect raw longitudinal reality
+
+```bash
+python -m hl7_demo.inspect_reality --patients 3 --encounters-per-patient 3 --seed 43 --as-of 2026-11-30 --exercise-reactions --out output/dali-longitudinal-exercise.json
+```
+
+The exercise deliberately produces an allergic, nonallergic and no-reaction outcome for each patient's three visits. Ordinary generation uses [JSON controls](config/generation.json); override them with `--config PATH`. Omit `--encounters-per-patient` for the one-visit default. See [decisions and scope](docs/DALI-007-013.md). No new database tables or downstream representations yet.

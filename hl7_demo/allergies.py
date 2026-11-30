@@ -4,7 +4,7 @@ from random import Random
 
 from .models import Patient, Encounter, PatientAllergy, MedicationAdministration, AllergicReaction
 from .medication_reference import (
-    load_medications, load_allergens, load_reactions, new_id, timestamp,
+    load_medications, load_allergens, load_allergic_manifestations, new_id, timestamp,
     probability, active_at,
 )
 
@@ -49,6 +49,7 @@ def gen_allergic_reactions(
     allergies: list[PatientAllergy], *, rng: Random | None = None,
     reaction_probability: float = 0.8, encounter: Encounter | None = None,
     reaction_id: str | None = None,
+    resolution_minutes: tuple[int, int] = (30, 240),
 ) -> list[AllergicReaction]:
     """One possible manifestation per modeled exposure.
 
@@ -59,7 +60,9 @@ def gen_allergic_reactions(
     """
     rng = rng if rng is not None else Random()
     probability(reaction_probability)
-    meds, allergens, manifestations = load_medications(), load_allergens(), load_reactions()
+    if not 1 <= resolution_minutes[0] <= resolution_minutes[1]:
+        raise ValueError("Invalid reaction duration range")
+    meds, allergens, manifestations = load_medications(), load_allergens(), load_allergic_manifestations()
     if encounter is not None and encounter.patient_id != patient.patient_id:
         raise ValueError("Encounter belongs to a different patient")
     if reaction_id is not None and reaction_id not in manifestations:
@@ -89,6 +92,7 @@ def gen_allergic_reactions(
         results.append(AllergicReaction(
             new_id("REACT", rng), allergy.allergy_id, patient.patient_id,
             encounter_id, admin.administration_id, reaction_id or rng.choice(list(manifestations)),
-            timestamp(onset), None, rng.choice(["mild", "moderate", "severe"]),
+            timestamp(onset), timestamp(onset + timedelta(minutes=rng.randint(*resolution_minutes))),
+            rng.choice(["mild", "moderate", "severe"]),
         ))
     return sorted(results, key=lambda r: r.onset_at)

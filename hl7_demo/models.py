@@ -166,6 +166,7 @@ class MedicationAdministration:
     dose_unit: str
     route: str
     administering_provider_id: str | None
+    administration_actor_type: str = "unspecified"
 
 
 @dataclass
@@ -188,3 +189,18 @@ class AllergicReaction:
     onset_at: str
     resolved_at: str | None
     severity: str
+
+
+@dataclass
+class MedicationOutcome:
+    outcome_id: str
+    patient_id: str
+    administration_id: str
+    observation_start_at: str
+    observation_end_at: str
+    outcome_type: str
+    allergic_reaction_event_id: str | None = None
+    nonallergic_reaction_id: str | None = None
+    nonallergic_onset_at: str | None = None
+    nonallergic_resolved_at: str | None = None
+    nonallergic_severity: str | None = None
