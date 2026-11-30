@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "encounters_per_patient": 1,
+  "history_days": 1825,
+  "allergy_probability": 0.2,
+  "max_allergies": 2,
+  "orders_per_encounter": [
+    0,
+    3
+  ],
+  "allow_repeat_medications": false,
+  "allergen_order_probability": 0,
+  "administration_probability": 0.8,
+  "self_administration_probability": 0.1,
+  "reaction_probability": 0.8,
+  "nonallergic_probability": 0.1,
+  "observation_hours": 24,
+  "resolution_minutes": [
+    30,
+    240
+  ]
+}

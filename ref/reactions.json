@@ -2,16 +2,25 @@
   {
     "reaction_id": "RXN-001",
     "name": "Urticaria",
-    "body_system": "Cutaneous"
+    "body_system": "Cutaneous",
+    "synthetic_use": "allergic"
   },
   {
     "reaction_id": "RXN-002",
     "name": "Angioedema",
-    "body_system": "Cutaneous / mucosal"
+    "body_system": "Cutaneous / mucosal",
+    "synthetic_use": "allergic"
   },
   {
     "reaction_id": "RXN-003",
     "name": "Bronchospasm",
-    "body_system": "Respiratory"
+    "body_system": "Respiratory",
+    "synthetic_use": "allergic"
+  },
+  {
+    "reaction_id": "RXN-004",
+    "name": "Nausea",
+    "body_system": "Gastrointestinal",
+    "synthetic_use": "nonallergic"
   }
 ]

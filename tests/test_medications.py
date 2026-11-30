@@ -60,9 +60,10 @@ def test_allergen_control(context):
     p, e = context
     allergies = gen_allergies(p, as_of=e.admit_datetime, allergen_ids=["ALG-001"])
     normal = gen_medication_orders(p, e, allergies, rng=Random(1), count=20)
+    assert len(normal) == 2 and len({o.medication_id for o in normal}) == 2
     assert all(o.medication_id != "MED-001" for o in normal)
     forced = gen_medication_orders(p, e, allergies, rng=Random(1), count=3,
-                                   allergen_order_probability=1)
+                                   allergen_order_probability=1, allow_repeat_medications=True)
     assert len(forced) == 3 and all(o.medication_id == "MED-001" for o in forced)
 
 

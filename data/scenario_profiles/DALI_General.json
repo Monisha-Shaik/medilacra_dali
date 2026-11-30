@@ -1,0 +1,56 @@
+{
+  "profile_version": 1,
+  "profile_name": "DALI General Clinical Setting",
+  "notes": "Synthetic hospital-based outpatient and emergency encounters; not a care delivery simulation.",
+  "facilities": [
+    {
+      "facility_code": "DALI",
+      "name": "DALI General Hospital",
+      "locations": [
+        {
+          "location_code": "OP_MED",
+          "location_type": "CLINIC",
+          "weight": 1
+        },
+        {
+          "location_code": "ED",
+          "location_type": "ED",
+          "room_format": "RM#",
+          "weight": 1
+        }
+      ]
+    }
+  ],
+  "departments": [
+    {
+      "facility_code": "DALI",
+      "department_code": "MED",
+      "name": "Outpatient Medicine",
+      "hospital_service": "MED"
+    },
+    {
+      "facility_code": "DALI",
+      "department_code": "ED",
+      "name": "Emergency Department",
+      "hospital_service": "ER"
+    }
+  ],
+  "visit_mix": {
+    "OP": 80,
+    "ED": 20
+  },
+  "routing": {
+    "OP": {
+      "location_types": {
+        "CLINIC": 100
+      },
+      "default_department_code": "MED"
+    },
+    "ED": {
+      "location_types": {
+        "ED": 100
+      },
+      "default_department_code": "ED"
+    }
+  }
+}

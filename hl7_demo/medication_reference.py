@@ -28,6 +28,16 @@ def load_reactions() -> dict:
     return load_catalog("reactions", "reaction_id")
 
 
+def load_allergic_manifestations() -> dict:
+    return {key: row for key, row in load_reactions().items()
+            if row["synthetic_use"] == "allergic"}
+
+
+def load_nonallergic_manifestations() -> dict:
+    return {key: row for key, row in load_reactions().items()
+            if row["synthetic_use"] == "nonallergic"}
+
+
 def new_id(prefix: str, rng: Random) -> str:
     return f"{prefix}-{UUID(int=rng.getrandbits(128), version=4)}"
 

@@ -21,9 +21,9 @@ def _encounter_period(patient: Patient, encounter: Encounter):
 def gen_medication_orders(
     patient: Patient, encounter: Encounter, allergies: list[PatientAllergy],
     *, rng: Random | None = None, count: int | None = None,
-    allergen_order_probability: float = 0.0,
+    allergen_order_probability: float = 0.0, allow_repeat_medications: bool = False,
 ) -> list[MedicationOrder]:
-    """Generate single-dose intents; default 0–3 orders per encounter.
+    """Generate single-dose intents; default 0–3 attempts, unique products.
 
     The allergen probability is a simulation control using hidden susceptibility,
     NOT a model of clinician knowledge or clinical prescribing.
@@ -38,6 +38,7 @@ def gen_medication_orders(
     if not isinstance(count, int) or count < 0:
         raise ValueError("Order count must be a nonnegative integer")
     orders = []
+    used = set()
     # Reserve at least one second after the order for possible administration.
     last = int((end - start).total_seconds()) - 1
     if last < 0:
@@ -52,9 +53,12 @@ def gen_medication_orders(
             pool = matching
         else:
             pool = other
+        if not allow_repeat_medications:
+            pool = [m for m in pool if m["medication_id"] not in used]
         if not pool:
             continue
         med = rng.choice(pool)
+        used.add(med["medication_id"])
         orders.append(MedicationOrder(
             new_id("ORD", rng), patient.patient_id, encounter.encounter_id,
             med["medication_id"], encounter.ordering_provider_id,
@@ -67,15 +71,18 @@ def gen_medication_orders(
 def gen_medication_administrations(
     patient: Patient, encounter: Encounter, orders: list[MedicationOrder],
     *, rng: Random | None = None, administration_probability: float = 0.8,
+    self_administration_probability: float = 0.1,
 ) -> list[MedicationAdministration]:
     """Generate at most one administration per single-dose order.
 
     A completed order is not administered again. Successful administration
     updates the supplied order's status to completed; other active orders remain
-    active. No actor is invented when the administering role is unavailable.
+    active. The synthetic actor is either the encounter's attending provider
+    or the patient (self-administration); no additional provider is fabricated.
     """
     rng = rng if rng is not None else Random()
     probability(administration_probability)
+    probability(self_administration_probability)
     start, end = _encounter_period(patient, encounter)
     meds = load_medications()
     seen = set()
@@ -99,10 +106,15 @@ def gen_medication_administrations(
         if remaining < 1 or rng.random() >= administration_probability:
             continue
         when = ordered + timedelta(seconds=rng.randint(1, min(1800, remaining)))
+        self_administered = rng.random() < self_administration_probability
+        if not self_administered and not encounter.attending_provider_id:
+            raise ValueError("Encounter lacks attending provider for administration")
         administrations.append(MedicationAdministration(
             new_id("ADM", rng), patient.patient_id, encounter.encounter_id,
             order.order_id, order.medication_id, timestamp(when),
-            order.dose, order.dose_unit, order.route, None,
+            order.dose, order.dose_unit, order.route,
+            None if self_administered else encounter.attending_provider_id,
+            "patient" if self_administered else "provider",
         ))
         order.status = "completed"
     return sorted(administrations, key=lambda a: a.administered_at)
