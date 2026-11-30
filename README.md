@@ -4,6 +4,62 @@
 
 Experimental extension of MediLacra's synthetic clinical reality generators. The initial goal is to generate linked patient, encounter, medication and allergy realities before introducing any message representation or clinical inference.
 
+## Getting started
+
+DALI is a local research workbench. You need Git and Python 3.13 (the development environment used for testing), plus Conda or another Python environment manager. Run the commands in a terminal; on Windows, WSL2 is the development environment used so far.
+
+### First-time installation
+
+While the workbench PR is open, clone its feature branch:
+
+```bash
+git clone --branch feature/streamlit-workbench https://github.com/natosit-dev/medilacra_dali.git
+cd medilacra_dali
+conda create -n dali python=3.13 -y
+conda activate dali
+python -m pip install -r requirements-ui.txt
+python -m pytest -xq
+```
+
+Once [PR #4](https://github.com/natosit-dev/medilacra_dali/pull/4) is merged into main, new users can use the default branch instead:
+
+```bash
+git clone https://github.com/natosit-dev/medilacra_dali.git
+```
+
+Then follow the environment and installation steps above. If you already have a suitable Python 3.13 environment, you can reuse it rather than creating another one.
+
+### Updating an existing checkout
+
+From the repository root, with the workbench branch checked out:
+
+```bash
+conda activate dali
+git pull --ff-only
+python -m pip install -r requirements-ui.txt
+python -m pytest -xq
+```
+
+If your existing checkout is on a different branch, first run `git fetch origin` and `git switch feature/streamlit-workbench` while PR #4 is open. After PR #4 is merged, use `git switch main` and `git pull --ff-only`. Do not discard local changes to force an update.
+
+### Launch the workbench
+
+```bash
+python -m streamlit run medi_lacra_app.py --server.address 127.0.0.1
+```
+
+Open [http://localhost:8501](http://localhost:8501) in your browser. No external clinical services or API credentials are needed. Package installation and cloning require internet access; ordinary local workbench use does not.
+
+### First exercise
+
+1. On **Generate Reality**, choose a database path such as `output/dali.duckdb` in the sidebar.
+2. Keep the default three patients, three encounters per patient, seed 43 and controlled reaction exercise enabled.
+3. Select **Generate and persist**. Expect three patients, nine encounters, three patient allergies, nine medication orders, nine administrations, three allergic reactions and nine exposure outcomes.
+4. On **Reality Explorer**, select the generation run and a patient. Inspect the three visits and their allergic, nonallergic and no-reaction outcomes.
+5. Use **SQL Viewer**, **Reference Data** and **Generation Runs** to inspect and export the generated records. The latter exports the original JSON snapshot.
+
+All data is synthetic. The controlled exercise is a mechanism test, not a clinically representative population. Generated data and database files stay local; never upload real patient information or credentials. To reopen the same data later, use the same database path.
+
 ## Baseline
 
 This is a scoped, source-preserving import of the raw entity generators and DuckDB persistence from [MediLacra main](https://github.com/natosit-dev/medilacra/tree/9a55f0f2dc7f120a98021ac0d9def43e83bc8b5b). See [the baseline manifest](docs/baseline-manifest.json) for exact source blob hashes and exclusions. The original baseline is preserved in Git history. Subsequent DALI development adds medication and allergy generation and optional dated encounter history.
@@ -24,7 +80,7 @@ The baseline passed six local tests and the initial medication/allergy phase pas
 
 ## Scope
 
-No FHIR, HL7 message serialization, PIQI, SMART on FHIR or UI is added in this repository phase. Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
+The local Streamlit workbench inspects raw synthetic reality. FHIR, HL7 message serialization, PIQI, SMART on FHIR and clinical documentation/reconciliation are outside the current scope. Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
 
 ## Inspect raw longitudinal reality
 
