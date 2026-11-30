@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated DALI datasets and local databases
+/output/
+*.duckdb
+*.duckdb.wal

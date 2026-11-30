@@ -5,6 +5,8 @@ from datetime import datetime
 import json
 from pathlib import Path
 from random import Random
+from uuid import uuid4
+import subprocess
 
 from .generators import gen_patient
 from .allergies import gen_allergies, gen_allergic_reactions
@@ -15,6 +17,19 @@ from .medication_reference import (
 from .outcomes import gen_medication_outcomes
 from .longitudinal import gen_encounter_history
 from .reality_config import load_generation_config, load_dali_profile
+
+
+def source_provenance():
+    """Capture generation-time revision, not the later importer's revision."""
+    root = Path(__file__).resolve().parents[1]
+    try:
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root,
+                                           text=True, stderr=subprocess.DEVNULL).strip()
+        status = subprocess.check_output(["git", "status", "--porcelain"], cwd=root,
+                                         text=True, stderr=subprocess.DEVNULL)
+        return {"source_revision": revision, "source_dirty": bool(status.strip())}
+    except (OSError, subprocess.CalledProcessError):
+        return {"source_revision": None, "source_dirty": None}
 
 
 def generate(count: int, seed: int | None = None, exercise_reactions: bool = False,
@@ -34,6 +49,7 @@ def generate(count: int, seed: int | None = None, exercise_reactions: bool = Fal
     manifestations = list(load_allergic_manifestations())
     output = {
         "generation": {
+            "run_id": str(uuid4()), **source_provenance(),
             "count": count, "medication_allergy_seed": seed,
             "exercise_reactions": exercise_reactions,
             "as_of": cutoff.isoformat(sep=" "),
