@@ -1,0 +1,17 @@
+[
+  {
+    "allergen_id": "ALG-001",
+    "ingredient_id": "ING-001",
+    "substance": "Amoxicillin"
+  },
+  {
+    "allergen_id": "ALG-002",
+    "ingredient_id": "ING-002",
+    "substance": "Ibuprofen"
+  },
+  {
+    "allergen_id": "ALG-003",
+    "ingredient_id": "ING-003",
+    "substance": "Acetaminophen"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "medication_id": "MED-001",
+    "ingredient_id": "ING-001",
+    "ingredient_name": "Amoxicillin",
+    "drug_class": "Penicillin antibiotic",
+    "strength": 500,
+    "strength_unit": "mg",
+    "dose_form": "Capsule",
+    "route": "Oral"
+  },
+  {
+    "medication_id": "MED-002",
+    "ingredient_id": "ING-002",
+    "ingredient_name": "Ibuprofen",
+    "drug_class": "NSAID",
+    "strength": 200,
+    "strength_unit": "mg",
+    "dose_form": "Tablet",
+    "route": "Oral"
+  },
+  {
+    "medication_id": "MED-003",
+    "ingredient_id": "ING-003",
+    "ingredient_name": "Acetaminophen",
+    "drug_class": "Analgesic / antipyretic",
+    "strength": 325,
+    "strength_unit": "mg",
+    "dose_form": "Tablet",
+    "route": "Oral"
+  }
+]
