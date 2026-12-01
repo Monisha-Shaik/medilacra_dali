@@ -75,3 +75,67 @@ def comparison_counts(baseline, evidence):
         counts[change_kind(change)] += 1
     counts["Unchanged"] = sum(len(baseline[t]) for t in TABLES) - counts["Removed"] - counts["Modified"]
     return counts
+
+
+def _semantic_config(config):
+    return (config.get("default_attachment"),
+            [{k:v for k,v in op.items() if k!="expected_matches"} for op in config.get("operations",[])])
+
+
+def configuration_label(config):
+    for name, stem in PRESETS.items():
+        if config.get("case_id")==stem.replace("_","-") and _semantic_config(config)==_semantic_config(preset_config(name)):
+            return name
+    if config.get("case_id")=="mislabeled-nonallergic-reaction" and config.get("default_attachment")=="include":
+        ops=config.get("operations",[])
+        if not ops or (len(ops)==1 and ops[0].get("operation")=="add_record"
+                       and ops[0].get("entity")=="recorded_allergies"):
+            return "Misclassified reaction"
+    return "Custom"
+
+
+def custom_config(config):
+    result=deepcopy(config)
+    result["case_id"]="custom"
+    result["description"]="User-defined information changes"
+    return result
+
+
+def _human_value(value):
+    if isinstance(value,str):
+        return {"no_reaction":"No reaction","nonallergic_reaction":"Nonallergic reaction",
+                "allergic_reaction":"Allergic reaction"}.get(value,value)
+    return json.dumps(value,ensure_ascii=False,sort_keys=True)
+
+
+def describe_operation(op):
+    from .chart import LABELS
+    entity=LABELS.get(op.get("entity"),op.get("entity","records")).lower()
+    action=op.get("operation")
+    field=op.get("field","").replace("_"," ").replace("."," / ")
+    selector=op.get("selector",{})
+    where=(" where "+" and ".join(f"{p.replace('_',' ').replace('.',' / ')} = {_human_value(v)}"
+                                  for p,v in selector.items())) if selector else " (all matching records)"
+    if action=="add_record":
+        record=op.get("record",{})
+        substance=record.get("substance")
+        detail=" for "+str(substance.get("display",substance.get("code",""))) if isinstance(substance,dict) else ""
+        return f"Add {entity}{detail} to patient {record.get('patient_id','not specified')}."
+    if action=="omit_field":
+        return f"Remove {field} from {entity}{where}."
+    if action=="replace_field":
+        return f"Replace {field} with {_human_value(op.get('value'))} in {entity}{where}."
+    verb={"omit_record":"Remove","duplicate_record":"Duplicate","attach":"Include"}.get(action,str(action))
+    return f"{verb} {entity}{where}."
+
+
+def changed_fields(change):
+    """Research-only field diff, distinguishing omitted fields from explicit nulls."""
+    before,after=change.get("before"),change.get("after")
+    if before is None or after is None:
+        return []
+    return [(key,_human_value(before[key]) if key in before else "(field absent)",
+                 _human_value(after[key]) if key in after else "(field absent)")
+            for key in sorted(set(before)|set(after))
+            if key not in before or key not in after or
+               type(before[key]) is not type(after[key]) or before[key]!=after[key]]

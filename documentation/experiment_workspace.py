@@ -1,6 +1,7 @@
 """Thin Streamlit UI for the existing attachment engine."""
 from copy import deepcopy
 import json
+from collections import Counter
 
 import pandas as pd
 import streamlit as st
@@ -13,13 +14,14 @@ from experiment_registry import (experiment_registry, experiment_name, experimen
                                  save_experiment_name)
 from experiment_context import active_experiment, activate_experiment
 from storage_documentation import export_documentation, export_attachment
-from .attachment import CORE
+from .attachment import CORE, validate_config
 from .cases import mislabeled_reaction_config
 from .chart import LABELS
 from .chart_ui import chart_review
 from .clinical_workspace import choose_clinical
 from .experiments import (PRESETS, preset_config, scalar_fields, preview_experiment,
-                          apply_preview, comparison_counts, change_kind)
+                          apply_preview, comparison_counts, change_kind,
+                          configuration_label, custom_config, describe_operation, changed_fields)
 from .generators import TABLES, digest
 
 
@@ -100,7 +102,10 @@ def replacement_input(value, key):
 def operation_editor(baseline, evidence, existing, key):
     existing = existing or {}
     actions = ["omit_record", "omit_field", "replace_field", "duplicate_record", "attach", "add_record"]
-    action = st.selectbox("Operation", actions, index=actions.index(existing.get("operation", actions[0])), key=key+":action")
+    action = st.selectbox("Operation", actions, index=actions.index(existing.get("operation", actions[0])),
+        format_func={"omit_record":"Remove record","omit_field":"Remove field","replace_field":"Replace field value",
+                     "duplicate_record":"Duplicate record","attach":"Include record","add_record":"Add unsupported allergy assertion"}.get,
+        key=key+":action")
     if action == "add_record":
         return guided_add(baseline, evidence, key)
     entities = [t for t in TABLES if action in ("omit_record", "attach") or t != "clinical_notes"]
@@ -138,6 +143,18 @@ def operation_editor(baseline, evidence, existing, key):
     return op
 
 
+def describe_configuration(config):
+    if config["default_attachment"] == "exclude":
+        st.warning("Start with no clinical records. Only explicit inclusion or addition operations populate the experiment.")
+    else:
+        st.caption("Start with all clinical records. Only the changes below will modify them.")
+    if not config["operations"]:
+        st.info("No information changes configured." if config["default_attachment"]=="include"
+                else "No operations configured: this will produce an empty clinical dataset.")
+    for i, op in enumerate(config["operations"], 1):
+        st.write(f"{i}. {describe_operation(op)}")
+
+
 def configure(db, source, scope):
     baseline, evidence = export_documentation(source, db)
     if evidence["generator_version"] == "1":
@@ -146,107 +163,150 @@ def configure(db, source, scope):
     rev = str(st.session_state["experiment_revision"])
     key = "exp:"+db+":"+source+":"+rev
     row = next(r for r in clinical_registry(db) if r["run_id"] == source)
-    name = st.text_input("Experiment name", (clinical_name(row)[:107]+" · Experiment"),
-                         max_chars=120, key="exp_name:"+db+":"+source)
+    st.subheader("Define information changes")
     presets = list(PRESETS) + ["Misclassified reaction", "Custom"]
-    selected = next((label for label, stem in PRESETS.items()
-                     if stem.replace("_","-")==cfg["case_id"]), None)
-    selected = selected or ("Misclassified reaction" if cfg["case_id"]=="mislabeled-nonallergic-reaction" else "Custom")
-    preset = st.selectbox("Configuration", presets, index=presets.index(selected), key=key+":preset")
-    if preset == "Misclassified reaction":
-        op = guided_add(baseline, evidence, key+":preset_add")
-        candidate = preset_config("Custom")
-        candidate["case_id"] = "mislabeled-nonallergic-reaction"
-        if op:
-            candidate["operations"] = [op]
-    else:
-        candidate = preset_config(preset)
-    if st.button("Load configuration", key=key+":load", disabled=preset=="Misclassified reaction" and not op):
+    selected = configuration_label(cfg)
+
+    def select_preset():
+        label = st.session_state[key+":preset"]
+        candidate = preset_config("Custom" if label=="Misclassified reaction" else label)
+        if label=="Misclassified reaction":
+            candidate["case_id"] = "mislabeled-nonallergic-reaction"
+            candidate["description"] = "Add an intentionally unsupported allergy assertion"
         state_config(scope, candidate)
-        st.rerun()
-    st.caption("Editing: "+cfg["case_id"]+" · Load to replace the current operations. Preview recalculates match counts for this population.")
-    mode = st.radio("Configuration editor", ["Manual controls", "Advanced JSON"], horizontal=True, key=key+":mode")
-    if mode == "Advanced JSON":
-        raw = st.text_area("Attachment configuration JSON", json.dumps(cfg, indent=2), height=360, key=key+":json")
-        try:
-            proposed = json.loads(raw)
-        except ValueError as exc:
-            st.session_state.pop("experiment_preview", None)
-            st.warning(str(exc))
-            return
-        if st.button("Load JSON into manual controls", key=key+":loadjson"):
-            from .attachment import validate_config
-            validate_config(proposed)
-            state_config(scope, proposed)
-            st.rerun()
-    else:
-        proposed = deepcopy(cfg)
-        proposed["default_attachment"] = st.selectbox("Default attachment", ["include", "exclude"],
-            index=0 if cfg["default_attachment"] == "include" else 1, key=key+":default")
-        ops = proposed["operations"]
-        if ops:
-            st.dataframe(pd.DataFrame([{"Step":i+1, "Operation":o["operation"], "Entity":LABELS[o["entity"]],
-                "Selector":json.dumps(o.get("selector",{})), "Field":o.get("field","")} for i,o in enumerate(ops)]),
-                hide_index=True)
-        position = st.selectbox("Edit operation", [None]+list(range(len(ops))),
-                                format_func=lambda x: "New operation" if x is None else f"Operation {x+1}", key=key+":position")
-        new = operation_editor(baseline, evidence, ops[position] if position is not None else None,
-                               key+":op:"+str(position))
-        if st.button("Add operation" if position is None else "Save operation", disabled=new is None, key=key+":saveop"):
-            if position is None:
-                ops.append(new)
+
+    st.selectbox("Configuration", presets, index=presets.index(selected), key=key+":preset",
+                 on_change=select_preset,
+                 help="Selecting a preset immediately replaces the current changes. Choose Custom to start from scratch.")
+    proposed = deepcopy(cfg)
+    guided_pending = selected=="Misclassified reaction" and not cfg["operations"]
+    if guided_pending:
+        op = guided_add(baseline, evidence, key+":preset_add")
+        if op is not None:
+            proposed["operations"] = [op]
+
+    with st.expander("Advanced configuration (JSON)"):
+        advanced = st.checkbox("Edit raw JSON instead of using the operation editor", key=key+":advanced")
+        if advanced:
+            raw = st.text_area("Attachment configuration JSON", json.dumps(proposed, indent=2),
+                               height=340, key=key+":json")
+            try:
+                candidate = json.loads(raw)
+                validate_config(candidate)
+                if candidate != proposed and candidate["case_id"] in {
+                        "control", *(stem.replace("_","-") for stem in PRESETS.values())}:
+                    if configuration_label(candidate) == "Custom":
+                        candidate = custom_config(candidate)
+                proposed = candidate
+            except (ValueError, KeyError, TypeError) as exc:
+                st.session_state.pop("experiment_preview", None)
+                st.warning(f"Invalid configuration: {exc}")
+                return
+            st.caption("The JSON above is the active configuration while this mode is selected.")
+            if st.button("Use JSON in manual editor", key=key+":loadjson"):
+                state_config(scope, proposed)
+                st.rerun()
+        else:
+            st.caption("Full configuration, including the advanced default-attachment policy.")
+            st.json(proposed)
+
+    st.markdown("**Information changes · "+configuration_label(proposed)+"**")
+    describe_configuration(proposed)
+    if not advanced:
+        with st.expander("Add or edit information changes"):
+            ops = proposed["operations"]
+            position = st.selectbox("Edit operation", [None]+list(range(len(ops))),
+                                    format_func=lambda x: "New operation" if x is None else f"Change {x+1}",
+                                    key=key+":position")
+            existing = ops[position] if position is not None else None
+            # Do not silently rewrite complex advanced JSON or arbitrary additions.
+            if existing and (existing["operation"]=="add_record" or len(existing.get("selector",{}))!=1):
+                st.info("Edit this operation in Advanced configuration (JSON), or remove and rebuild it.")
+                new = None
             else:
-                ops[position] = new
-            state_config(scope, proposed)
-            st.rerun()
-        if position is not None:
-            a,b,c = st.columns(3)
-            if a.button("Remove", key=key+":remove"):
-                ops.pop(position)
-                state_config(scope, proposed)
+                try:
+                    new = operation_editor(baseline, evidence, existing, key+":op:"+str(position))
+                except (ValueError, KeyError, TypeError) as exc:
+                    st.warning(f"Invalid operation: {exc}")
+                    new = None
+            if st.button("Add information change" if position is None else "Save information change",
+                         disabled=new is None, key=key+":saveop"):
+                if position is None:
+                    ops.append(new)
+                else:
+                    ops[position] = new
+                state_config(scope, custom_config(proposed))
                 st.rerun()
-            if b.button("Move up", disabled=position==0, key=key+":up"):
-                ops[position-1],ops[position] = ops[position],ops[position-1]
-                state_config(scope, proposed)
-                st.rerun()
-            if c.button("Move down", disabled=position==len(ops)-1, key=key+":down"):
-                ops[position+1],ops[position] = ops[position],ops[position+1]
-                state_config(scope, proposed)
-                st.rerun()
-    if st.button("Preview experiment", type="primary", key=key+":preview"):
-        st.session_state.pop("experiment_preview", None)
+            if position is not None:
+                a,b,c = st.columns(3)
+                if a.button("Remove", key=key+":remove"):
+                    ops.pop(position)
+                    state_config(scope, custom_config(proposed))
+                    st.rerun()
+                if b.button("Move up", disabled=position==0, key=key+":up"):
+                    ops[position-1],ops[position] = ops[position],ops[position-1]
+                    state_config(scope, custom_config(proposed))
+                    st.rerun()
+                if c.button("Move down", disabled=position==len(ops)-1, key=key+":down"):
+                    ops[position+1],ops[position] = ops[position],ops[position+1]
+                    state_config(scope, custom_config(proposed))
+                    st.rerun()
+
+    st.subheader("Preview and save")
+    suffix = " · " + configuration_label(proposed)
+    default_name = clinical_name(row)[:120-len(suffix)] + suffix
+    name_key = "exp_name:"+db+":"+source
+    auto_key = "exp_auto_name:"+db+":"+source
+    state = st.session_state
+    if name_key not in state or state[name_key] == state.get(auto_key):
+        state[name_key] = default_name
+    state[auto_key] = default_name
+    name = st.text_input("Experiment name", max_chars=120, key=name_key)
+    blocked = guided_pending and not proposed["operations"]
+    if st.button("Preview experiment", type="primary", key=key+":preview", disabled=blocked):
+        state.pop("experiment_preview", None)
         try:
-            st.session_state["experiment_preview"] = preview_experiment(baseline, proposed)
+            preview = preview_experiment(baseline, proposed)
+            state["experiment_preview"] = preview
+            state.pop("exp_confirm_empty:"+digest(preview["variant"]), None)
         except (ValueError, KeyError, TypeError) as exc:
             st.warning(f"Cannot preview: {exc}")
-    preview = st.session_state.get("experiment_preview")
+    preview = state.get("experiment_preview")
     if not preview:
         return
     if preview["source_sha256"] != digest(baseline) or preview["proposed_sha256"] != digest(proposed):
-        st.session_state.pop("experiment_preview", None)
+        state.pop("experiment_preview", None)
         st.info("Configuration or source changed. Preview again.")
         return
     ev = preview["evidence"]
+    count = sum(len(preview["variant"][t]) for t in TABLES)
     a,b,c,d = st.columns(4)
     a.metric("Baseline records", sum(len(baseline[t]) for t in TABLES))
-    b.metric("Experimental records", sum(len(preview["variant"][t]) for t in TABLES))
-    c.metric("Explicit changes", sum(o["phase"]=="explicit" for o in ev["operations"]))
-    d.metric("Derived changes", sum(o["phase"]=="derived" for o in ev["operations"]))
+    b.metric("Experimental records", count)
+    c.metric("Changed records", len(ev["changes"]))
+    d.metric("Derived actions", sum(o["phase"]=="derived" for o in ev["operations"]))
     if preview["matches"]:
-        st.dataframe(pd.DataFrame(preview["matches"]), hide_index=True)
+        for op,m in zip(preview["configuration"]["operations"],preview["matches"]):
+            st.write(f"{describe_operation(op)} Matched records: {m['matches']}.")
+    elif not ev["changes"]:
+        st.info("No record contents or memberships changed.")
     else:
-        st.info("Control: no operations.")
+        st.warning("Record membership changed through the default-attachment policy, not targeted operations.")
     st.caption("Reference integrity validated. Nothing persisted by preview.")
     with st.expander("Exact approved configuration and changes"):
         st.json(preview["configuration"])
         st.json(ev["changes"])
         st.json(ev["operations"])
-    if st.button("Apply approved experiment", type="primary", key=key+":apply"):
+    confirmed = True
+    if count == 0:
+        st.warning("This experiment contains zero clinical records. All source records will be absent from the variant; the source itself remains intact.")
+        confirmed = st.checkbox("I intend to save an empty clinical dataset", key="exp_confirm_empty:"+digest(preview["variant"]))
+    if st.button("Apply approved experiment", type="primary", key=key+":apply", disabled=not confirmed):
         result = apply_preview(db, source, proposed, preview)
         activate_experiment(db, source, result["run_id"])
-        save_experiment_name(db, result["run_id"], name)
+        save_experiment_name(db, result["run_id"], name.strip() or default_name)
         st.success("Persisted attachment run "+result["run_id"])
-        st.session_state.pop("experiment_preview", None)
+        state.pop("experiment_preview", None)
 
 
 def compare(db, source):
@@ -255,11 +315,31 @@ def compare(db, source):
         return
     baseline, _ = export_documentation(source, db)
     variant, ev = export_attachment(run, db)
+    st.caption("Configuration: "+configuration_label(ev["configuration"]))
+    with st.expander("Information changes", expanded=True):
+        describe_configuration(ev["configuration"])
     clinical, structured = st.tabs(["Clinical comparison", "Structured differences"])
     with clinical:
-        patients = sorted({r["patient_id"] for snap in (baseline, variant) for t in TABLES for r in snap[t]})
+        counts = Counter((c["after"] or c["before"])["patient_id"] for c in ev["changes"])
+        patients = sorted({r["patient_id"] for snap in (baseline, variant) for t in TABLES for r in snap[t]},
+                          key=lambda p: (-counts[p], p))
         if patients:
-            patient = st.selectbox("Patient", patients, key="compare_patient:"+run)
+            patient = st.selectbox("Patient", patients, key="compare_patient:"+run,
+                                   format_func=lambda p: f"{p} · {counts[p]} changed records" if counts[p] else p+" · unchanged")
+            with st.expander("Research differences for selected patient", expanded=True):
+                changes = [c for c in ev["changes"] if (c["after"] or c["before"])["patient_id"]==patient]
+                if not changes:
+                    st.info("No changed records for this patient.")
+                for change in changes:
+                    st.markdown("**"+LABELS[change["entity"]]+" · "+change_kind(change)+"**")
+                    if change_kind(change) != "Modified":
+                        st.caption(change["documentation_id"])
+                    else:
+                        for field, before, after in changed_fields(change):
+                            st.caption(field.replace("_"," ").capitalize())
+                            left,right=st.columns(2)
+                            left.caption("Baseline"); left.write(before)
+                            right.caption("Experiment"); right.write(after)
             a,b = st.columns(2)
             with a:
                 st.subheader("Baseline")
@@ -276,7 +356,8 @@ def compare(db, source):
         st.dataframe(pd.DataFrame([{"Entity":LABELS[t],"Baseline":len(baseline[t]),"Experimental":len(variant[t])}
                                    for t in TABLES]),hide_index=True)
         if not ev["changes"]:
-            st.success("Control: all record contents and memberships unchanged.")
+            st.success(("Control: " if configuration_label(ev["configuration"])=="Control" else "")+
+                       "all record contents and memberships unchanged.")
         else:
             patients = sorted({(c["after"] or c["before"])["patient_id"] for c in ev["changes"]})
             p = st.selectbox("Changed patient", [None]+patients, format_func=lambda x:x or "All", key="diff_p:"+run)

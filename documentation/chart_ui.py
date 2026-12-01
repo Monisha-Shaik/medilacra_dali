@@ -36,13 +36,26 @@ def chart_review(snapshot, key, context=None, *, patient=None, history_only=Fals
         if not allergies:
             st.info("No allergy labels available in this chart. This does not establish absence of allergy.")
         else:
-            st.dataframe(pd.DataFrame([{
-                "Substance": coding(a, "substance"), "Type": display(a, "asserted_type"),
-                "Clinical status": display(a, "clinical_status"), "Verification": display(a, "verification_status"),
-                "Onset": display(a, "onset_at"), "Recorded": display(a, "recorded_at"),
-                "Reaction history": "; ".join(f"{coding(d, 'manifestation')} ({display(d, 'severity')})"
-                    for d in (a.get("reaction_details") or []) if isinstance(d, dict)) or "Not recorded",
-            } for a in allergies]), hide_index=True, use_container_width=True)
+            if history_only:
+                # Narrow comparison columns: all allergy fields visible without scrolling.
+                for allergy in allergies:
+                    with st.container(border=True):
+                        st.markdown("**"+coding(allergy,"substance")+"**")
+                        for label,key_ in (("Type","asserted_type"),("Clinical status","clinical_status"),
+                                          ("Verification","verification_status"),("Onset","onset_at"),
+                                          ("Recorded","recorded_at")):
+                            st.write(label+": "+display(allergy,key_))
+                        reaction = "; ".join(f"{coding(d,'manifestation')} ({display(d,'severity')})"
+                            for d in (allergy.get("reaction_details") or []) if isinstance(d,dict))
+                        st.write("Reaction history: "+(reaction or "Not recorded"))
+            else:
+                st.dataframe(pd.DataFrame([{
+                    "Substance": coding(a, "substance"), "Type": display(a, "asserted_type"),
+                    "Clinical status": display(a, "clinical_status"), "Verification": display(a, "verification_status"),
+                    "Onset": display(a, "onset_at"), "Recorded": display(a, "recorded_at"),
+                    "Reaction history": "; ".join(f"{coding(d, 'manifestation')} ({display(d, 'severity')})"
+                        for d in (a.get("reaction_details") or []) if isinstance(d, dict)) or "Not recorded",
+                } for a in allergies]), hide_index=True, use_container_width=True)
         st.markdown("**Medication history**")
         if meds:
             st.dataframe(pd.DataFrame(meds), hide_index=True, use_container_width=True)
