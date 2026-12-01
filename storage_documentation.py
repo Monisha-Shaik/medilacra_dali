@@ -144,13 +144,6 @@ def restore_attachment(documentation_run_id, variant, evidence, db_path=None):
     variant, evidence = json.loads(canonical_json(variant)), json.loads(canonical_json(evidence))
     reality = export_snapshot(baseline_evidence["reality_run_id"], _db(db_path))
     validate_attachment_evidence(baseline, variant, evidence, reality)
-    patients = {r["patient_id"] for r in reality["patients"]}
-    encounters = {r["encounter_id"]: r["patient_id"] for r in reality["encounters"]}
-    for table in TABLES:
-        for row in variant[table]:
-            require(row["patient_id"] in patients and
-                    (row["encounter_id"] is None or encounters.get(row["encounter_id"]) == row["patient_id"]),
-                    "Attachment patient/encounter not in source run")
     return _persist("attachment", variant, evidence, documentation_run_id, db_path, evidence["configuration"]["case_id"])
 
 

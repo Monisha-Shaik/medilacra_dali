@@ -33,8 +33,8 @@ def test_workbench_navigation(tmp_path, monkeypatch):
     assert not app.exception and not app.error
     for name, view in (("Reality", "Explore"), ("Reality", "Datasets"),
                        ("Utilities", "SQL Viewer"), ("Utilities", "Reference Data"),
-                       ("Clinical Workflow", "Generate"), ("Experiments", "Attachment Lab"),
-                       ("Experiments", "Record Comparison"), ("Reality", "Generate")):
+                       ("Clinical Workflow", "Generate"), ("Experiments", "Configure"),
+                       ("Experiments", "Compare"), ("Reality", "Generate")):
         category(app, name, view)
 
 
@@ -66,11 +66,18 @@ def test_documentation_attachment_workbench(tmp_path, monkeypatch):
     category(app, "Clinical Workflow", "Generate")
     click(app, "Generate and persist documentation")
     assert any("Persisted documentation run" in s.value for s in app.success)
-    category(app, "Experiments", "Attachment Lab")
-    click(app, "Apply and persist attachment")
+    category(app, "Experiments", "Configure")
+    click(app, "Preview experiment")
+    click(app, "Apply approved experiment")
     assert any("Persisted attachment run" in s.value for s in app.success)
-    category(app, "Experiments", "Record Comparison")
+    category(app, "Experiments", "Compare")
     assert any("Control:" in s.value for s in app.success)
+    assert [t.label for t in app.tabs] == ["Clinical comparison", "Structured differences"]
+    category(app, "Experiments", "Datasets")
+    click(app, "Prepare experiment packages")
+    assert app.session_state["prepared_experiment_packages"][1][:2] == b"PK"
+    click(app, "Load configuration into Configure")
+    assert app.radio(key="experiment_view").value == "Configure"
 
 
 def test_generation_manual_and_json_controls(tmp_path, monkeypatch):

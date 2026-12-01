@@ -36,6 +36,9 @@ def validate_attachment_evidence(baseline, variant, evidence, reality):
         require(row["patient_id"] in patients and (row["encounter_id"] is None or
                 encounters.get(row["encounter_id"]) == row["patient_id"]),
                 "Attachment patient/encounter not in source run")
+    # Reconcile the stored audit as a membership/content chain, without invoking
+    # any historical clinical renderer or inferring missing clinical information.
+    state = dict(original) if config["default_attachment"] == "include" else {}
     counts = [0]*len(config["operations"])
     last_step = -1
     derived = False
@@ -48,6 +51,14 @@ def validate_attachment_evidence(baseline, variant, evidence, reality):
         for record in (event["before"],event["after"]):
             require(record is None or record.get("documentation_id")==event["documentation_id"],
                     "Mutation audit record identity mismatch")
+        key, table = event["documentation_id"], event["entity"]
+        before, after = event["before"], event["after"]
+        require(state.get(key) == ((table, before) if before is not None else None),
+                "Mutation audit before record does not match preceding state")
+        if after is None:
+            state.pop(key, None)
+        else:
+            state[key] = (table, after)
         if event["phase"] == "explicit":
             require(not derived and type(step) is int and last_step <= step < len(counts) and step >= 0,
                     "Invalid mutation operation order")
@@ -62,3 +73,4 @@ def validate_attachment_evidence(baseline, variant, evidence, reality):
                     "Invalid derived operation")
     require(counts==[1 if op["operation"]=="add_record" else op.get("expected_matches",1)
                      for op in config["operations"]],"Mutation audit match counts differ")
+    require(state == current, "Stored mutation audit does not reconcile to attached snapshot")

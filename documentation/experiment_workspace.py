@@ -1,7 +1,6 @@
 """Thin Streamlit UI for the existing attachment engine."""
 from copy import deepcopy
 import json
-import re
 
 import pandas as pd
 import streamlit as st
@@ -39,7 +38,9 @@ def choose_experiment(db, source, purpose):
 
 
 def sidebar_experiment(db):
-    source = active_clinical(db, active_reality(db, dataset_registry(db)))
+    reality = active_reality(db, dataset_registry(db))
+    source = active_clinical(db, reality)
+    state_config((db, reality, source))
     run = active_experiment(db, source)
     st.caption("Active experiment")
     if run:
@@ -148,7 +149,10 @@ def configure(db, source, scope):
     name = st.text_input("Experiment name", (clinical_name(row)[:107]+" · Experiment"),
                          max_chars=120, key="exp_name:"+db+":"+source)
     presets = list(PRESETS) + ["Misclassified reaction", "Custom"]
-    preset = st.selectbox("Configuration", presets, key=key+":preset")
+    selected = next((label for label, stem in PRESETS.items()
+                     if stem.replace("_","-")==cfg["case_id"]), None)
+    selected = selected or ("Misclassified reaction" if cfg["case_id"]=="mislabeled-nonallergic-reaction" else "Custom")
+    preset = st.selectbox("Configuration", presets, index=presets.index(selected), key=key+":preset")
     if preset == "Misclassified reaction":
         op = guided_add(baseline, evidence, key+":preset_add")
         candidate = preset_config("Custom")
@@ -160,14 +164,15 @@ def configure(db, source, scope):
     if st.button("Load configuration", key=key+":load", disabled=preset=="Misclassified reaction" and not op):
         state_config(scope, candidate)
         st.rerun()
-    st.caption("Editing: "+cfg["case_id"]+" · Preview recalculates match counts for this population.")
+    st.caption("Editing: "+cfg["case_id"]+" · Load to replace the current operations. Preview recalculates match counts for this population.")
     mode = st.radio("Configuration editor", ["Manual controls", "Advanced JSON"], horizontal=True, key=key+":mode")
     if mode == "Advanced JSON":
         raw = st.text_area("Attachment configuration JSON", json.dumps(cfg, indent=2), height=360, key=key+":json")
         try:
             proposed = json.loads(raw)
         except ValueError as exc:
-            st.error(str(exc))
+            st.session_state.pop("experiment_preview", None)
+            st.warning(str(exc))
             return
         if st.button("Load JSON into manual controls", key=key+":loadjson"):
             from .attachment import validate_config
@@ -309,7 +314,9 @@ def saved(db, source, scope):
             if st.form_submit_button("Save name"):
                 save_experiment_name(db,run,name)
                 st.rerun()
-        st.caption("Source: "+source+" · Imported: "+str(row["imported_at"]))
+        clinical = next(r for r in clinical_registry(db) if r["run_id"]==source)
+        st.caption("Source: "+clinical_name(clinical)+" · v"+str(clinical["generator_version"])+
+                   " · Imported: "+str(row["imported_at"]))
         with st.expander("Provenance"):
             st.json({k:v for k,v in ev.items() if k not in ("operations","changes")})
         def load():

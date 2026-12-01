@@ -64,7 +64,6 @@ def sidebar_summary(db):
     st.caption(f'{row["patient_count"]} patients · {run_counts(db, run)["encounters"]} encounters')
     docs, variants = related_runs(db, run)
     st.caption(f"{len(docs)} documentation runs · {len(variants)} attachments available")
-    st.caption("Experiments retain their own run selectors until consolidation.")
 
 
 def load_draft(db, draft):
