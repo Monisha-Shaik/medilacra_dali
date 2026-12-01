@@ -1,0 +1,122 @@
+"""Clinical Workflow category: generation, chart review and dataset management."""
+import json
+import re
+import streamlit as st
+import pandas as pd
+
+from dataset_registry import dataset_registry, dataset_name
+from reality_workbench import choose_dataset, active_reality, activate
+from clinical_registry import clinical_registry, clinical_name, clinical_label, save_clinical_name
+from clinical_context import active_clinical, activate_clinical
+from storage_dali import export_snapshot
+from storage_documentation import export_documentation, persist_documentation
+from .generators import generate_documentation
+from .chart import LABELS, identity_context
+from .chart_ui import chart_review
+
+
+def choose_clinical(db, reality, purpose):
+    rows = clinical_registry(db, reality)
+    selected = active_clinical(db, reality)
+    if not rows:
+        st.info("No clinical dataset for this reality. Generate or import one first.")
+        return None
+    labels = {r["run_id"]: clinical_label(r) for r in rows}
+    key = f"clinical_select:{db}:{reality}:{purpose}"
+    if st.session_state.get(key) != selected:
+        st.session_state[key] = selected
+    return st.selectbox("Clinical dataset", list(labels), format_func=labels.get, key=key,
+        on_change=lambda: activate_clinical(db, reality, st.session_state[key]))
+
+
+def generate_page(db, reality, row):
+    st.subheader("Generate clinical records")
+    st.caption("Complete baseline profile · deterministic documentation, not a clinical workflow simulator.")
+    name = st.text_input("Clinical dataset name", value=(dataset_name(row)[:109] + " · Clinical"),
+                         max_chars=120, key=f"clinical_name:{db}:{reality}")
+    with st.expander("What's being generated?"):
+        st.write("Recorded orders, administrations, unconfirmed allergy assertions, provider observations "
+                 "or patient reports, bounded exposure outcomes and one note per encounter. "
+                 "No automatic allergy removal. No mutation of reality.")
+    if st.button("Generate and persist documentation", type="primary"):
+        baseline, evidence = generate_documentation(export_snapshot(reality, db))
+        result = persist_documentation(baseline, evidence, db)
+        activate_clinical(db, reality, result["run_id"])
+        if name.strip():
+            save_clinical_name(db, result["run_id"], name)
+        st.success(f"Persisted documentation run {result['run_id']}")
+        st.dataframe(pd.DataFrame([{"Record type": LABELS[t], "Count": len(baseline[t])}
+                                   for t in LABELS]), hide_index=True)
+    selected = active_clinical(db, reality)
+    if selected:
+        st.caption("Active clinical dataset: " + clinical_name(next(r for r in clinical_registry(db, reality)
+                                                                    if r["run_id"] == selected)))
+
+
+def saved_page(db, reality):
+    st.subheader("Saved clinical datasets")
+    run = choose_clinical(db, reality, "saved") if reality else None
+    if run:
+        row = next(r for r in clinical_registry(db, reality) if r["run_id"] == run)
+        baseline, evidence = export_documentation(run, db)
+        with st.form(f"clinical_rename:{db}:{run}"):
+            name = st.text_input("Clinical dataset name", row["display_name"] or "", max_chars=120,
+                                 placeholder=clinical_name(row))
+            if st.form_submit_button("Save name"):
+                save_clinical_name(db, run, name)
+                st.rerun()
+        st.caption(f"{row['record_count']} records · generator {evidence['generator_version']}")
+        with st.expander("Provenance"):
+            st.json({k: v for k,v in evidence.items() if k != "links"})
+        package_controls(db, reality, row, baseline, evidence)
+    import_controls(db)
+
+
+def clinical_page(db):
+    st.header("Clinical Workflow")
+    st.caption("Generate and review recorded clinical assertions from a synthetic reality.")
+    view = st.radio("Clinical workspace", ["Generate", "Chart Review", "Datasets"],
+                    horizontal=True, key="clinical_view")
+    rows = dataset_registry(db)
+    reality = choose_dataset(db, rows, "clinical") if rows else None
+    if view == "Datasets":
+        saved_page(db, reality)
+    elif reality is None:
+        st.info("Generate or import a reality first, or import a research package in Datasets.")
+    elif view == "Generate":
+        generate_page(db, reality, next(r for r in rows if r["run_id"] == reality))
+    else:
+        run = choose_clinical(db, reality, "chart")
+        if run:
+            baseline, _ = export_documentation(run, db)
+            chart_review(baseline, "clinical_chart:"+db+":"+run,
+                         identity_context(export_snapshot(reality, db)))
+
+
+def sidebar_clinical(db):
+    reality = active_reality(db, dataset_registry(db))
+    run = active_clinical(db, reality)
+    st.caption("Active clinical dataset")
+    if run:
+        row = next(r for r in clinical_registry(db, reality) if r["run_id"] == run)
+        st.write(clinical_name(row))
+        st.caption(f"{row['record_count']} records")
+    else:
+        st.write("None selected")
+
+def package_controls(db, reality, row, baseline, evidence):
+    from .workbench_pages import download
+    download("Export documentation JSON", baseline, row["run_id"]+".json", "clinical_json")
+    download("Export evaluation-only evidence", evidence, row["run_id"]+".evidence.json", "clinical_evidence")
+
+
+def import_controls(db):
+    with st.expander("Import existing documentation and evidence"):
+        baseline = st.file_uploader("Documentation JSON", type=["json"], key="clinical_import_doc")
+        evidence = st.file_uploader("Evidence JSON", type=["json"], key="clinical_import_ev")
+        if st.button("Import documentation", disabled=baseline is None or evidence is None):
+            ev = json.loads(evidence.getvalue())
+            result = persist_documentation(json.loads(baseline.getvalue()), ev, db)
+            activate(db, ev["reality_run_id"])
+            activate_clinical(db, ev["reality_run_id"], result["run_id"])
+            st.rerun()
