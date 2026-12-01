@@ -91,7 +91,7 @@ def generate_page(db):
                        "Controlled allergy exercise" if x else "Configurable population",
                        index=0 if draft["exercise"] else 1, key=key("exercise"))
     if exercise:
-        st.info("One susceptibility, order and administration per encounter cycle: allergic reaction, nonallergic reaction, then no reaction. These are synthetic mechanism tests.")
+        st.info("One susceptibility per patient, one order and administration per encounter. Outcomes cycle: allergic reaction, nonallergic reaction, then no reaction. These are synthetic mechanism tests.")
     draft["exercise"] = exercise
     draft["name"] = st.text_input("Dataset name", draft["name"], max_chars=120, key=key("name"))
     left, right = st.columns(2)
@@ -135,8 +135,11 @@ def generate_page(db):
             cfg[name] = val
 
         def probability(label, name):
-            cfg[name] = st.number_input(label, min_value=0.0, max_value=100.0,
-                value=float(cfg[name])*100, step=1.0, key=key(name))/100
+            original = float(cfg[name])*100
+            percent = st.number_input(label, min_value=0.0, max_value=100.0,
+                value=original, step=1.0, key=key(name))
+            if percent != original:
+                cfg[name] = percent/100
 
         def pair(label, name, minimum=0):
             a,b = st.columns(2)
@@ -334,7 +337,11 @@ def datasets_page(db, rows):
             result = persist_snapshot(json.loads(upload.getvalue()), db)
             activate(db, result["run_id"])
             if name.strip():
-                save_dataset_name(db, result["run_id"], name)
+                try:
+                    save_dataset_name(db, result["run_id"], name)
+                except Exception as exc:
+                    st.warning(f"Reality imported, but name could not be saved: {exc}")
+                    return
             st.session_state["reality_import_result"] = (db, result["run_id"])
             st.rerun()
         imported = st.session_state.get("reality_import_result")
