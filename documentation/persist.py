@@ -36,6 +36,7 @@ def main(argv=None):
     elif a.command == "generate":
         baseline, evidence = generate_documentation(export_snapshot(a.reality_run_id, a.db))
         result = persist_documentation(baseline, evidence, a.db)
+        result["generator_version"] = evidence["generator_version"]
     elif a.command == "attach":
         result = persist_attachment(a.documentation_run_id, read(a.configuration), a.db)
     elif a.command == "list":

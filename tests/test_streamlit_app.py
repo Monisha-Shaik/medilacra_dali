@@ -118,3 +118,40 @@ def test_clinical_workflow_context_and_packages(tmp_path, monkeypatch):
     category(app, "Clinical Workflow", "Chart Review")
     assert not app.tabs
     assert any("No clinical dataset for this reality" in x.value for x in app.info)
+
+
+def test_generation_selects_v2_with_legacy_run_present(tmp_path, monkeypatch):
+    from clinical_registry import clinical_registry, clinical_label
+    from storage_dali import export_snapshot
+    from storage_documentation import persist_documentation, export_documentation
+    from documentation import generators
+    from documentation.packages import inspect_package
+
+    app, db = launch(tmp_path, monkeypatch)
+    click(app, "Generate and persist")
+    rid = dataset_registry(db)[0]["run_id"]
+    raw = export_snapshot(rid, db)
+    with monkeypatch.context() as legacy:
+        legacy.setattr(generators, "GENERATOR_VERSION", "1")
+        legacy.setattr(generators, "render_note", lambda *args: "Legacy fixture note")
+        old, old_ev = generators.generate_documentation(raw)
+    persist_documentation(old, old_ev, db)
+    category(app, "Clinical Workflow", "Datasets")
+    assert next(w for w in app.selectbox if w.label == "Clinical dataset").value == old["documentation_run_id"]
+    category(app, "Clinical Workflow", "Generate")
+    click(app, "Generate and persist documentation")
+    rows = clinical_registry(db, rid)
+    versions = {row["generator_version"]: row for row in rows}
+    assert set(versions) == {"1", "2"}
+    assert " · v1 · " in clinical_label(versions["1"])
+    assert " · v2 · " in clinical_label(versions["2"])
+    new = versions["2"]["run_id"]
+    assert new != old["documentation_run_id"]
+    click(app, "Open generated dataset")
+    assert app.radio(key="clinical_view").value == "Datasets"
+    assert next(w for w in app.selectbox if w.label == "Clinical dataset").value == new
+    click(app, "Prepare dataset packages")
+    manifest, baseline, _, evidence = inspect_package(app.session_state["prepared_clinical_packages"][1])
+    assert manifest["generator_version"] == evidence["generator_version"] == "2"
+    assert baseline["documentation_run_id"] == new
+    assert export_documentation(old["documentation_run_id"], db) == (old, old_ev)

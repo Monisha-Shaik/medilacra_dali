@@ -13,10 +13,13 @@ def clinical_registry(db, reality_id=None):
         named = _exists(con, SCHEMA, "dataset_names")
         join = f"LEFT JOIN {schema}.dataset_names n USING (run_id)" if named else ""
         name = "n.display_name" if named else "NULL"
+        evidence = _schema(con, "dali_evidence")
         rows = con.execute(f"""SELECT g.run_id,g.source_run_id,g.snapshot_sha256,
             g.imported_at,{name} AS display_name,
+            json_extract_string(e.payload, '$.generator_version') AS generator_version,
             (SELECT count(*) FROM {schema}.records r WHERE r.run_id=g.run_id) AS record_count
             FROM {schema}.runs g {join}
+            LEFT JOIN {evidence}.manifests e ON e.kind='documentation' AND e.run_id=g.run_id
             ORDER BY g.imported_at DESC,g.run_id""")
         fields = [d[0] for d in rows.description]
         return [dict(zip(fields, row)) for row in rows.fetchall()
@@ -47,5 +50,5 @@ def clinical_name(row):
 
 
 def clinical_label(row):
-    return (f"{clinical_name(row)} · {row['record_count']} records · "
+    return (f"{clinical_name(row)} · v{row['generator_version'] or 'unknown'} · {row['record_count']} records · "
             f"{row['imported_at']:%Y-%m-%d %H:%M} · {row['run_id'][:8]}")

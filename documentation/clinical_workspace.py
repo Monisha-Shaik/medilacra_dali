@@ -10,7 +10,7 @@ from clinical_registry import clinical_registry, clinical_name, clinical_label, 
 from clinical_context import active_clinical, activate_clinical
 from storage_dali import export_snapshot
 from storage_documentation import export_documentation, persist_documentation
-from .generators import generate_documentation
+from . import generators
 from .chart import LABELS, identity_context
 from .chart_ui import chart_review
 
@@ -31,29 +31,39 @@ def choose_clinical(db, reality, purpose):
 
 def generate_page(db, reality, row):
     st.subheader("Generate clinical records")
-    st.caption("Complete baseline profile · deterministic documentation, not a clinical workflow simulator.")
+    st.caption(f"Complete baseline profile · running generator v{generators.GENERATOR_VERSION} · deterministic documentation, not a clinical workflow simulator.")
     name = st.text_input("Clinical dataset name", value=(dataset_name(row)[:109] + " · Clinical"),
                          max_chars=120, key=f"clinical_name:{db}:{reality}")
     with st.expander("What's being generated?"):
+        st.caption(f"Generator module: {generators.__file__}")
         st.write("Recorded orders, administrations, unconfirmed allergy assertions, provider observations "
                  "or patient reports, bounded exposure outcomes and one note per encounter. "
                  "No automatic allergy removal. No mutation of reality.")
     if st.button("Generate and persist documentation", type="primary"):
-        baseline, evidence = generate_documentation(export_snapshot(reality, db))
+        baseline, evidence = generators.generate_documentation(export_snapshot(reality, db))
         result = persist_documentation(baseline, evidence, db)
-        st.success(f"Persisted documentation run {result['run_id']}")
+        st.success(f"Persisted documentation run {result['run_id']} · generator v{evidence['generator_version']} "
+                   f"({'created' if result['imported'] else 'existing identical run'})")
         activate_clinical(db, reality, result["run_id"])
         if name.strip():
             try:
                 save_clinical_name(db, result["run_id"], name)
             except Exception as exc:
                 st.warning(f"Clinical records saved, but name could not be saved: {exc}. Retry in Datasets.")
+        st.session_state["clinical_generation_receipt"] = (db, reality, result["run_id"], evidence["generator_version"])
         st.dataframe(pd.DataFrame([{"Record type": LABELS[t], "Count": len(baseline[t])}
                                    for t in LABELS]), hide_index=True)
     selected = active_clinical(db, reality)
     if selected:
-        st.caption("Active clinical dataset: " + clinical_name(next(r for r in clinical_registry(db, reality)
-                                                                    if r["run_id"] == selected)))
+        active = next(r for r in clinical_registry(db, reality) if r["run_id"] == selected)
+        st.caption("Active clinical dataset: " + clinical_label(active))
+    receipt = st.session_state.get("clinical_generation_receipt")
+    if receipt and receipt[:2] == (db, reality):
+        def open_generated():
+            activate_clinical(db, reality, receipt[2])
+            st.session_state["clinical_view"] = "Datasets"
+        st.caption(f"Last generated: {receipt[2]} · generator v{receipt[3]}")
+        st.button("Open generated dataset", on_click=open_generated)
 
 
 def saved_page(db, reality):
@@ -105,7 +115,7 @@ def sidebar_clinical(db):
     if run:
         row = next(r for r in clinical_registry(db, reality) if r["run_id"] == run)
         st.write(clinical_name(row))
-        st.caption(f"{row['record_count']} records")
+        st.caption(f"Generator v{row['generator_version'] or 'unknown'} · {row['record_count']} records")
     else:
         st.write("None selected")
 
