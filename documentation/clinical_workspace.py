@@ -107,13 +107,36 @@ def sidebar_clinical(db):
         st.write("None selected")
 
 def package_controls(db, reality, row, baseline, evidence):
-    from .workbench_pages import download
-    download("Export documentation JSON", baseline, row["run_id"]+".json", "clinical_json")
-    download("Export evaluation-only evidence", evidence, row["run_id"]+".evidence.json", "clinical_evidence")
+    from .packages import export_package
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", clinical_name(row)).strip("-.") or "clinical"
+    st.markdown("**Export dataset**")
+    st.caption("Research includes source reality and evaluation-only evidence. Clinical-only excludes both.")
+    key = "package:"+db+":"+row["run_id"]+":"+clinical_name(row)
+    if st.button("Prepare dataset packages", key=key):
+        st.session_state["prepared_clinical_packages"] = (
+            key, export_package(db, row["run_id"]), export_package(db, row["run_id"], clinical_only=True))
+    prepared = st.session_state.get("prepared_clinical_packages")
+    if prepared and prepared[0] == key:
+        st.download_button("Download full research package", prepared[1],
+                           file_name=name+"-research.zip", mime="application/zip", key=key+":research")
+        st.download_button("Download clinical-only package", prepared[2],
+                           file_name=name+"-clinical.zip", mime="application/zip", key=key+":clinical")
 
 
 def import_controls(db):
-    with st.expander("Import existing documentation and evidence"):
+    from .packages import import_package
+    with st.expander("Import research package"):
+        archive = st.file_uploader("DALI research ZIP", type=["zip"], key="clinical_package_import")
+        if st.button("Import package", disabled=archive is None):
+            result = import_package(db, archive.getvalue())
+            activate(db, result["reality_run_id"])
+            activate_clinical(db, result["reality_run_id"], result["documentation_run_id"])
+            st.session_state["clinical_import_result"] = (db, result["documentation_run_id"])
+            st.rerun()
+    imported = st.session_state.get("clinical_import_result")
+    if imported and imported[0] == db:
+        st.success("Selected imported clinical dataset "+imported[1])
+    with st.expander("Advanced: import existing documentation and evidence"):
         baseline = st.file_uploader("Documentation JSON", type=["json"], key="clinical_import_doc")
         evidence = st.file_uploader("Evidence JSON", type=["json"], key="clinical_import_ev")
         if st.button("Import documentation", disabled=baseline is None or evidence is None):
@@ -121,4 +144,5 @@ def import_controls(db):
             result = persist_documentation(json.loads(baseline.getvalue()), ev, db)
             activate(db, ev["reality_run_id"])
             activate_clinical(db, ev["reality_run_id"], result["run_id"])
+            st.session_state["clinical_import_result"] = (db, result["run_id"])
             st.rerun()
