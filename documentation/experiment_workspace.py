@@ -67,7 +67,7 @@ def state_config(scope, config=None):
     return state["experiment_draft"]
 
 
-def guided_add(baseline, evidence, key):
+def guided_add(baseline, evidence, key, existing=None):
     reactions = {r["documentation_id"]: r for r in baseline["recorded_reactions"]
                  if r.get("classification") == "nonallergic_reaction"}
     ingredients = {e["code"]: {k: e[k] for k in ("system", "code", "display")}
@@ -75,9 +75,19 @@ def guided_add(baseline, evidence, key):
     if not reactions or not ingredients:
         st.info("No recorded nonallergic reaction or ingredient available for this operation.")
         return None
+    record = (existing or {}).get("record", {})
+    details = record.get("reaction_details") or []
+    original_reaction = details[0].get("reaction_documentation_id") if details else None
+    original_ingredient = (record.get("substance") or {}).get("code")
+    if existing and (original_reaction not in reactions or original_ingredient not in ingredients or
+            mislabeled_reaction_config(baseline, original_reaction, ingredients[original_ingredient])["operations"][0] != existing):
+        st.info("Edit this addition in Advanced configuration (JSON).")
+        return None
     reaction = st.selectbox("Nonallergic reaction", list(reactions), key=key+":reaction",
+        index=list(reactions).index(original_reaction) if original_reaction in reactions else 0,
         format_func=lambda k: reactions[k]["patient_id"]+" · "+reactions[k]["medication"]["display"])
     ingredient = st.selectbox("Asserted ingredient", list(ingredients), key=key+":ingredient",
+                              index=list(ingredients).index(original_ingredient) if original_ingredient in ingredients else 0,
                               format_func=lambda k: ingredients[k]["display"])
     return mislabeled_reaction_config(baseline, reaction, ingredients[ingredient])["operations"][0]
 
@@ -107,7 +117,7 @@ def operation_editor(baseline, evidence, existing, key):
                      "duplicate_record":"Duplicate record","attach":"Include record","add_record":"Add unsupported allergy assertion"}.get,
         key=key+":action")
     if action == "add_record":
-        return guided_add(baseline, evidence, key)
+        return guided_add(baseline, evidence, key, existing if existing.get("operation")=="add_record" else None)
     entities = [t for t in TABLES if action in ("omit_record", "attach") or t != "clinical_notes"]
     entity = st.selectbox("Record type", entities, format_func=LABELS.get,
         index=entities.index(existing["entity"]) if existing.get("entity") in entities else 0,
@@ -118,6 +128,10 @@ def operation_editor(baseline, evidence, existing, key):
         return None
     selector = existing.get("selector", {})
     default_field = next(iter(selector), None)
+    if existing.get("entity") == entity and default_field and (default_field not in fields or not any(
+            type(v) is type(selector[default_field]) and v == selector[default_field] for v in fields[default_field])):
+        st.info("This selector is not available in source records. Edit in Advanced configuration (JSON).")
+        return None
     options = list(fields)
     field = st.selectbox("Selector field", options,
         index=options.index(default_field) if default_field in options else 0, key=key+":selector:"+entity)
@@ -136,9 +150,12 @@ def operation_editor(baseline, evidence, existing, key):
         target = st.selectbox("Field to edit", paths,
             index=paths.index(existing["field"]) if existing.get("field") in paths else 0,
             key=key+":edit:"+entity)
+        if existing.get("entity")==entity and existing.get("operation")==action and existing.get("field") not in paths:
+            st.info("This edit field is not available in the source records. Edit in Advanced configuration (JSON).")
+            return None
         op["field"] = target
         if action == "replace_field":
-            op["value"] = replacement_input(existing.get("value", edit[target][0]),
+            op["value"] = replacement_input(existing.get("value", edit[target][0]) if existing.get("field")==target else edit[target][0],
                                             key+":replacement:"+entity+":"+target)
     return op
 
@@ -220,7 +237,7 @@ def configure(db, source, scope):
                                     key=key+":position")
             existing = ops[position] if position is not None else None
             # Do not silently rewrite complex advanced JSON or arbitrary additions.
-            if existing and (existing["operation"]=="add_record" or len(existing.get("selector",{}))!=1):
+            if existing and existing["operation"]!="add_record" and len(existing.get("selector",{}))!=1:
                 st.info("Edit this operation in Advanced configuration (JSON), or remove and rebuild it.")
                 new = None
             else:
@@ -258,7 +275,9 @@ def configure(db, source, scope):
     name_key = "exp_name:"+db+":"+source
     auto_key = "exp_auto_name:"+db+":"+source
     state = st.session_state
-    if name_key not in state or state[name_key] == state.get(auto_key):
+    legacy_auto = clinical_name(row)[:107]+" · Experiment"
+    if name_key not in state or state[name_key] == state.get(auto_key) or (
+            auto_key not in state and state[name_key] == legacy_auto):
         state[name_key] = default_name
     state[auto_key] = default_name
     name = st.text_input("Experiment name", max_chars=120, key=name_key)
@@ -330,7 +349,12 @@ def compare(db, source):
                 changes = [c for c in ev["changes"] if (c["after"] or c["before"])["patient_id"]==patient]
                 if not changes:
                     st.info("No changed records for this patient.")
+                notes = [c for c in changes if c["entity"]=="clinical_notes"]
+                if notes:
+                    st.caption(f"{len(notes)} changed clinical notes; full text differences in Structured differences below.")
                 for change in changes:
+                    if change["entity"]=="clinical_notes":
+                        continue
                     st.markdown("**"+LABELS[change["entity"]]+" · "+change_kind(change)+"**")
                     if change_kind(change) != "Modified":
                         st.caption(change["documentation_id"])
@@ -338,8 +362,10 @@ def compare(db, source):
                         for field, before, after in changed_fields(change):
                             st.caption(field.replace("_"," ").capitalize())
                             left,right=st.columns(2)
-                            left.caption("Baseline"); left.write(before)
-                            right.caption("Experiment"); right.write(after)
+                            left.caption("Baseline")
+                            left.write(before)
+                            right.caption("Experiment")
+                            right.write(after)
             a,b = st.columns(2)
             with a:
                 st.subheader("Baseline")

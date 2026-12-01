@@ -20,8 +20,8 @@ inference, FHIR, scoring, probabilities, compound selector UI or scenario was ad
 
 ## Configure and approve
 
-Control is immediately previewable. Load a preset explicitly to replace the draft.
-The committed exercise fixtures are unchanged. Manual operations support scalar
+Control is immediately previewable. Selecting a preset immediately replaces the draft.
+The committed exercise fixtures are unchanged. Manual operations are collapsed by default and support scalar
 field equality, typed replacement, and ordered add/edit/remove/move actions.
 The guided unsupported-allergy builder uses recorded nonallergic reactions.
 Advanced JSON handles existing complex selectors and arbitrary structured additions.
@@ -72,3 +72,22 @@ Runtime verification pending. The authoring environment could read/write the
 GitHub repository through its connector but could not resolve github.com for a
 local clone, so the regression suite and UI have not been executed there.
 Do not treat committed tests as passing test evidence.
+
+
+## UX revision — 2026-12-01
+
+Local owner experiments demonstrated complete exclusion (45 → 0) and missing
+reaction details (45 → 45, four changed records). The first was unintended:
+preset selection and loaded configuration were separate states. The revision
+removes the load step, makes the information changes visible in plain language,
+and puts the inclusion/exclusion policy in advanced JSON. Manual edits become
+Custom; preset-derived names update automatically unless edited by the user.
+An empty variant requires a separate confirmation. Comparison sorts changed
+patients first, shows stored configuration and changed fields outside the
+clinical chart, and uses vertical allergy cards in the narrow comparison
+columns. Narrative changes are counted there and fully inspectable in Structured
+differences. No engine, package, schema, or fixture changes in this revision.
+
+Additional regression tests cover immediate preset selection, invalidation,
+automatic names, missing-reaction and missing-outcome counts, and the
+zero-record approval guard. Runtime execution remains pending owner validation.

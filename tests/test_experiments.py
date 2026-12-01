@@ -151,3 +151,18 @@ def test_inconsistent_audit_and_tampered_archive(stored,tmp_path):
     with pytest.raises(ValueError,match="checksum"):
         import_experiment_package(target,out.getvalue())
     assert not target.exists()
+
+
+def test_configuration_labels_and_readable_differences():
+    from documentation.experiments import configuration_label, custom_config, describe_operation, changed_fields
+    control=preset_config("Control")
+    assert configuration_label(control)=="Control"
+    control["default_attachment"]="exclude"
+    assert configuration_label(control)=="Custom"
+    assert custom_config(control)["case_id"]=="custom"
+    cfg=preset_config("Missing outcome")
+    cfg["operations"][0]["expected_matches"]=17
+    assert configuration_label(cfg)=="Missing outcome"
+    assert "No reaction" in describe_operation(cfg["operations"][0])
+    assert changed_fields({"before":{"x":None,"y":"a"},"after":{"y":"b"}})==[
+        ("x","null","(field absent)"),("y","a","b")]
