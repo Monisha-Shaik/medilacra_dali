@@ -157,8 +157,9 @@ def validate_config(config):
         require(set(op) <= allowed, "Unexpected operation fields")
 
 
-def attach_documentation(baseline, config):
+def attach_documentation(baseline, config, *, _calibrate=False):
     """Return (clinical variant, evaluation-only attachment manifest)."""
+    config = deepcopy(config) if not _calibrate else config
     validate_config(config)
     original = index_records(baseline, "documentation_run_id")
     validate_references(original)
@@ -198,6 +199,9 @@ def attach_documentation(baseline, config):
         pool = index if action == "attach" else {k: v for k, v in index.items() if k in included}
         matches = [(k, row) for k, (t, row) in sorted(pool.items()) if t == table and
                    all(same(path_value(row, p), v) for p, v in op["selector"].items())]
+        if _calibrate:
+            require(bool(matches), f"Operation {step + 1}: selector matched zero records; choose another value or remove the operation")
+            op["expected_matches"] = len(matches)
         require(len(matches) == op.get("expected_matches", 1),
                 f"Operation {step}: expected {op.get('expected_matches', 1)} matches, found {len(matches)}")
         for key, row in matches:
