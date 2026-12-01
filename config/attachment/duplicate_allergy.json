@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "case_id": "duplicate-allergy",
+  "description": "Duplicate ibuprofen label",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "entity": "recorded_allergies",
+      "selector": {
+        "substance.code": "5640"
+      },
+      "operation": "duplicate_record",
+      "expected_matches": 1
+    }
+  ]
+}

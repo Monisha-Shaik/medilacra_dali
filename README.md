@@ -74,7 +74,7 @@ The baseline passed six local tests and the initial medication/allergy phase pas
 
 ## Scope
 
-The local Streamlit workbench inspects raw synthetic reality. Deterministic baseline clinical documentation is available via the CLI. Attachment/mutation, FHIR, HL7 message serialization, PIQI, SMART on FHIR and clinical reconciliation are outside the current scope. Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
+The local Streamlit workbench inspects raw synthetic reality. Deterministic documentation and attachment are available via CLI and workbench. FHIR, HL7 message serialization, PIQI, SMART on FHIR and clinical reconciliation are outside the current implementation. See [build plan](docs/BUILD-PLAN.md). Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
 
 ## Inspect raw longitudinal reality
 
@@ -113,3 +113,21 @@ python -m documentation.inspect_documentation output/dali-longitudinal-exercise.
 ```
 
 The documentation file contains only the baseline recorded entities and templated notes. The separate evaluation manifest contains truth links and checksums. Same exact source snapshot and catalog yield identical output. No mutation at this stage. See [DALI-017–020](docs/DALI-017-020.md).
+
+## Attach and mutate clinical documentation
+
+Keep the original reality and documentation JSONs. The attachment CLI generates a separate variant and mutation evidence:
+
+```bash
+python -m documentation.inspect_attachment output/dali-documentation.json config/attachment/missing_outcome.json --out output/dali-missing-outcome.json --evidence-out output/dali-missing-outcome-evidence.json
+```
+
+To inspect existing documentation in the workbench, import its source reality and then baseline+evidence into the same database:
+
+```bash
+python -m hl7_demo.persist_reality --db output/dali.duckdb import output/dali-longitudinal-exercise.json
+python -m documentation.persist --db output/dali.duckdb import output/dali-documentation.json output/dali-documentation-evidence.json
+python -m documentation.persist --db output/dali.duckdb list documentation
+```
+
+Launch Streamlit, choose the same DB, and use Documentation Generator, Attachment Lab and Record Comparison. Presets target the controlled three-patient exercise. Control preserves all 45 records; missing outcome removes three outcome records and updates their notes. See [DALI-021–024](docs/DALI-021-024.md) for CLI, storage, audit and limitations. Clinical exports exclude evaluation manifests; the local database itself is not a security boundary.

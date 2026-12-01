@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "case_id": "missing-verification",
+  "description": "Omit verification status on ibuprofen label",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "entity": "recorded_allergies",
+      "selector": {
+        "substance.code": "5640"
+      },
+      "operation": "omit_field",
+      "expected_matches": 1,
+      "field": "verification_status"
+    }
+  ]
+}

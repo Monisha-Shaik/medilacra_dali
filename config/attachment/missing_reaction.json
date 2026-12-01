@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "case_id": "missing-reaction",
+  "description": "Omit reaction detail from ibuprofen label; separate reaction record remains",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "entity": "recorded_allergies",
+      "selector": {
+        "substance.code": "5640"
+      },
+      "operation": "omit_field",
+      "expected_matches": 1,
+      "field": "reaction_details"
+    }
+  ]
+}
