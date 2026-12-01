@@ -66,6 +66,8 @@ def saved_page(db, reality):
                 save_clinical_name(db, run, name)
                 st.rerun()
         st.caption(f"{row['record_count']} records · generator {evidence['generator_version']}")
+        if evidence["generator_version"] == "1":
+            st.warning("Legacy note template: preserved as generated. For narrative-controlled experiments, generate a new v2 baseline from this reality.")
         with st.expander("Provenance"):
             st.json({k: v for k,v in evidence.items() if k != "links"})
         package_controls(db, reality, row, baseline, evidence)

@@ -12,9 +12,9 @@ from uuid import NAMESPACE_URL, uuid5
 from .generators import TABLES, digest
 from .models import (RecordedAllergy, RecordedOrder, RecordedAdministration,
                      RecordedReaction, RecordedOutcome, ClinicalNote)
-from .attachment_templates import render
+from .templates import render
 
-ENGINE_VERSION = "1"
+ENGINE_VERSION = "2"
 MODELS = dict(zip(TABLES, (RecordedAllergy, RecordedOrder, RecordedAdministration,
                           RecordedReaction, RecordedOutcome, ClinicalNote)))
 CORE = {"documentation_id", "patient_id", "encounter_id", "author_id", "recorded_at", "source_system_id"}

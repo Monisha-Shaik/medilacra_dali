@@ -1,33 +1,52 @@
-"""Simple narratives derived only from baseline documentation records."""
-def medication_text(row):
-    return f"{row['medication']['display']}; dose {row['dose']:g} {row['dose_unit']['code']}, route {row['route']}"
+"""Canonical v2 clinical note renderer; only available structured assertions."""
+def value(row, key):
+    v = row.get(key)
+    return "not recorded" if v is None or v == "" else (f"{v:g}" if isinstance(v, float) else str(v))
+
+
+def coding(row, key):
+    v = row.get(key)
+    if not isinstance(v, dict):
+        return "not recorded"
+    return f"{value(v, 'display')} [code: {value(v, 'code')}]"
+
+
+def render(groups):
+    med, adverse = [], []
+    admins = {a["documentation_id"]: a for a in groups["recorded_administrations"]}
+    for o in groups["recorded_orders"]:
+        med.append(f"Order: {coding(o, 'medication')}; dose {value(o, 'dose')} "
+                   f"{coding(o, 'dose_unit')}; route {value(o, 'route')}; "
+                   f"ordered {value(o, 'ordered_at')}; status {value(o, 'status')}.")
+    for a in groups["recorded_administrations"]:
+        med.append(f"Administration: {coding(a, 'medication')}; dose {value(a, 'dose')} "
+                   f"{coding(a, 'dose_unit')}; route {value(a, 'route')}; "
+                   f"time {value(a, 'administered_at')}; actor {value(a, 'administering_actor_type')}.")
+    for o in groups["recorded_outcomes"]:
+        outcome = value(o, "outcome_type")
+        if outcome == "no_reaction":
+            outcome = "explicitly reported no reaction" if o.get("information_source") == "patient_report" else "documented no reaction"
+        medication = coding(admins.get(o.get("administration_documentation_id"), {}), "medication")
+        med.append(f"Exposure outcome: {medication}; {outcome}; interval {value(o, 'observation_start_at')} "
+                   f"to {value(o, 'observation_end_at')}; source {value(o, 'information_source')}.")
+    for r in groups["recorded_reactions"]:
+        adverse.append(f"Reaction: {coding(r, 'manifestation')} following {coding(r, 'medication')}; "
+                       f"onset {value(r, 'onset_at')}; resolution {value(r, 'resolved_at')}; "
+                       f"severity {value(r, 'severity')}; classification {value(r, 'classification')}; "
+                       f"source {value(r, 'information_source')}.")
+    for a in groups["recorded_allergies"]:
+        details = "; ".join(f"{coding(d, 'manifestation')} ({value(d, 'severity')})"
+                            for d in (a.get("reaction_details") or []) if isinstance(d, dict))
+        adverse.append(f"Label: {coding(a, 'substance')}; type {value(a, 'asserted_type')}; "
+                       f"status {value(a, 'clinical_status')}; verification {value(a, 'verification_status')}; "
+                       f"onset {value(a, 'onset_at')}; resolution {value(a, 'resolved_at')}; "
+                       f"reaction history {details or 'not recorded'}.")
+    return "\n".join(["Medication history", *(med or ["No medication orders or administrations available in this note."]),
+                      "", "Allergies and adverse reactions",
+                      *(adverse or ["No allergy or adverse reaction documentation available in this note."])])
 
 
 def render_note(orders, administrations, reactions, outcomes, allergies):
-    lines = []
-    for o in orders:
-        lines.append(f"Ordered {medication_text(o)} at {o['ordered_at']}. Recorded order status: {o['status']}.")
-    for a in administrations:
-        lines.append(f"Administered {medication_text(a)} at {a['administered_at']} (actor: {a['administering_actor_type']}).")
-    if not lines:
-        lines.append("No medication orders or administrations in this encounter's baseline documentation.")
-    for o in outcomes:
-        if o["outcome_type"] == "no_reaction":
-            lines.append(f"No reaction reported during {o['observation_start_at']} to {o['observation_end_at']}.")
-        else:
-            lines.append(f"Recorded outcome: {o['outcome_type'].replace('_', ' ')} during "
-                         f"{o['observation_start_at']} to {o['observation_end_at']}.")
-    adverse = []
-    for r in reactions:
-        adverse.append(f"{r['manifestation']['display']} following {r['medication']['display']}; "
-                       f"onset {r['onset_at']}; severity {r['severity']}; "
-                       f"resolution {r['resolved_at'] or 'not recorded'}; "
-                       f"classification {r['classification']}; source {r['information_source'].replace('_', ' ')}.")
-    for a in allergies:
-        details = "; ".join(f"{d['manifestation']['display']} ({d['severity']})" for d in a["reaction_details"])
-        adverse.append(f"{a['substance']['display']} — {a['asserted_type']}, {a['clinical_status']}, "
-                       f"verification {a['verification_status']}; reported onset {a['onset_at']}; "
-                       f"reaction history: {details or 'not recorded'}.")
-    if not adverse:
-        adverse.append("No allergy or adverse reaction records available in this note's baseline.")
-    return "\n".join(["Medication history", *lines, "", "Allergies and adverse reactions", *adverse])
+    return render({"recorded_orders": orders, "recorded_administrations": administrations,
+                   "recorded_reactions": reactions, "recorded_outcomes": outcomes,
+                   "recorded_allergies": allergies})

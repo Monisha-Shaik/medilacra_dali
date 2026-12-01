@@ -11,7 +11,7 @@ from .models import (RecordedAllergy, RecordedOrder, RecordedAdministration,
 from .terminology import Terminology
 from .templates import render_note
 
-GENERATOR_VERSION = "1"
+GENERATOR_VERSION = "2"
 SOURCE_SYSTEM = "DALI-SYNTHETIC-CHART"
 TABLES = ("recorded_allergies", "recorded_orders", "recorded_administrations",
           "recorded_reactions", "recorded_outcomes", "clinical_notes")
