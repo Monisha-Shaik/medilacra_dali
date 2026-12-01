@@ -1,5 +1,6 @@
 """MediLacra DALI — local synthetic reality workbench."""
 from pathlib import Path
+import logging
 
 import streamlit as st
 import pandas as pd
@@ -82,4 +83,5 @@ try:
             sidebar_summary(db)
             sidebar_clinical(db)
 except Exception as exc:
+    logging.getLogger("MediLacra").exception("Workbench operation failed")
     st.error(f"Workbench error: {exc}")

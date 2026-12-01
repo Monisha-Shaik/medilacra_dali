@@ -54,8 +54,8 @@ def select_query(db_path, sql, limit=1000):
     """
     if not 1 <= limit <= 10000:
         raise ValueError("Result limit must be 1–10000")
-    with duckdb.connect(str(db_path), read_only=True,
-                        config={"enable_external_access": "false"}) as con:
+    with reader(db_path=str(db_path), read_only=True,
+                config={"enable_external_access": "false"}) as con:
         statements = con.extract_statements(sql)
         if len(statements) != 1 or statements[0].type != duckdb.StatementType.SELECT:
             raise ValueError("Enter exactly one SELECT statement (WITH queries are supported)")

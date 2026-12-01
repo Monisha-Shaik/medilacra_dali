@@ -41,10 +41,13 @@ def generate_page(db, reality, row):
     if st.button("Generate and persist documentation", type="primary"):
         baseline, evidence = generate_documentation(export_snapshot(reality, db))
         result = persist_documentation(baseline, evidence, db)
+        st.success(f"Persisted documentation run {result['run_id']}")
         activate_clinical(db, reality, result["run_id"])
         if name.strip():
-            save_clinical_name(db, result["run_id"], name)
-        st.success(f"Persisted documentation run {result['run_id']}")
+            try:
+                save_clinical_name(db, result["run_id"], name)
+            except Exception as exc:
+                st.warning(f"Clinical records saved, but name could not be saved: {exc}. Retry in Datasets.")
         st.dataframe(pd.DataFrame([{"Record type": LABELS[t], "Count": len(baseline[t])}
                                    for t in LABELS]), hide_index=True)
     selected = active_clinical(db, reality)
