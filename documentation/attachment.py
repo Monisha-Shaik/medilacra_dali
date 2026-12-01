@@ -169,6 +169,8 @@ def attach_documentation(baseline, config):
     included = set(index) if config["default_attachment"] == "include" else set()
     audit = []
     additions = {}
+    patients = {r['patient_id'] for _, r in original.values()}
+    encounters = {r['encounter_id']: r['patient_id'] for _, r in original.values() if r['encounter_id'] is not None}
 
     def log(phase, action, table, key, before, after, step=None):
         audit.append(dict(phase=phase, operation=action, entity=table, documentation_id=key,
@@ -179,6 +181,9 @@ def attach_documentation(baseline, config):
         require(key not in index, "New identity collision")
         row = deepcopy(row)
         row["documentation_id"] = key
+        require(row.get("patient_id") in patients and (row.get("encounter_id") is None or
+                encounters.get(row["encounter_id"]) == row["patient_id"]),
+                "New record patient/encounter must exist in baseline")
         index[key] = (table, row)
         work[table].append(row)
         included.add(key)

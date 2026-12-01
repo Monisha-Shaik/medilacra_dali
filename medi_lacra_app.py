@@ -12,11 +12,12 @@ from hl7_demo.medication_reference import load_medications, load_allergens, load
 from storage_dali import persist_snapshot, export_snapshot
 from utils.db import get_db_path
 from workbench import available_runs, entity_frame, run_counts, select_query
+from documentation.workbench_pages import documentation_page, attachment_page, comparison_page
 
 
 st.set_page_config(page_title="MediLacra DALI", layout="wide")
 st.title("MediLacra DALI")
-st.caption("Drug Allergy Investigations · synthetic raw reality only")
+st.caption("Drug Allergy Labeling Investigations · synthetic reality and experimental records")
 
 
 def json_bytes(data):
@@ -199,7 +200,8 @@ def runs_page(db):
 with st.sidebar:
     st.header("Workbench")
     page = st.radio("Page", ["Generate Reality", "Reality Explorer", "SQL Viewer",
-                             "Reference Data", "Generation Runs"])
+                             "Reference Data", "Generation Runs", "Documentation Generator",
+                             "Attachment Lab", "Record Comparison"])
     db = st.text_input("DuckDB path", get_db_path())
     st.caption("Local synthetic data. No patient data from clinical systems.")
 
@@ -210,6 +212,7 @@ try:
         db = str(Path(db).expanduser().resolve())
         {"Generate Reality": generate_page, "Reality Explorer": explorer_page,
          "SQL Viewer": sql_page, "Reference Data": reference_page,
-         "Generation Runs": runs_page}[page](db)
+         "Generation Runs": runs_page, "Documentation Generator": documentation_page,
+         "Attachment Lab": attachment_page, "Record Comparison": comparison_page}[page](db)
 except Exception as exc:
     st.error(f"Workbench error: {exc}")
