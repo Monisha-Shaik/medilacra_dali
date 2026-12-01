@@ -130,4 +130,8 @@ python -m documentation.persist --db output/dali.duckdb import output/dali-docum
 python -m documentation.persist --db output/dali.duckdb list documentation
 ```
 
-Launch Streamlit, choose the same DB, and use Documentation Generator, Attachment Lab and Record Comparison. Presets target the controlled three-patient exercise. Control preserves all 45 records; missing outcome removes three outcome records and updates their notes. See [DALI-021–024](docs/DALI-021-024.md) for CLI, storage, audit and limitations. Clinical exports exclude evaluation manifests; the local database itself is not a security boundary.
+Launch Streamlit, choose the same DB, and use Documentation (Documentation Generator) and Experiments (Attachment Lab / Record Comparison). Presets target the controlled three-patient exercise. Control preserves all 45 records; missing outcome removes three outcome records and updates their notes. See [DALI-021–024](docs/DALI-021-024.md) for CLI, storage, audit and limitations. Clinical exports exclude evaluation manifests; the local database itself is not a security boundary.
+
+## Reality workspace (consolidation)
+
+Reality → Generate / Explore / Datasets. Start with the default three-patient controlled exercise, or switch to configurable population for manual generation parameters. Advanced JSON is optional. Saved datasets can be named, selected, imported, exported and loaded as a new generation draft. Dataset names are local presentation metadata; original reality IDs and checksums do not change. Utilities contains SQL Viewer and Reference Data. See [Reality consolidation](docs/CONSOLIDATION-REALITY.md).
