@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "case_id": "control",
+  "description": "Attach complete baseline without changes",
+  "default_attachment": "include",
+  "operations": []
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "case_id": "conflicting-code",
+  "description": "Replace ibuprofen label code with amoxicillin code without changing display",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "entity": "recorded_allergies",
+      "selector": {
+        "substance.code": "5640"
+      },
+      "operation": "replace_field",
+      "expected_matches": 1,
+      "field": "substance.code",
+      "value": "723"
+    }
+  ]
+}

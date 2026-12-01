@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "case_id": "missing-outcome",
+  "description": "Remove all three explicitly negative outcome records in controlled exercise",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "entity": "recorded_outcomes",
+      "selector": {
+        "outcome_type": "no_reaction"
+      },
+      "operation": "omit_record",
+      "expected_matches": 3
+    }
+  ]
+}
