@@ -5,12 +5,10 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from documentation.generators import TABLES, generate_documentation
+from documentation.generators import TABLES
 from documentation.cases import mislabeled_reaction_config
-from storage_dali import export_snapshot
 from storage_documentation import (list_runs, export_documentation, export_attachment,
-                                   persist_documentation, persist_attachment)
-from workbench import available_runs
+                                   persist_attachment)
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "config/attachment"
 
@@ -54,33 +52,6 @@ def browse(snapshot, key):
     st.json(record)
 
 
-def documentation_page(db):
-    st.header("Documentation Generator")
-    st.caption("Deterministic complete-information baseline; no attachment or mutation.")
-    runs = available_runs(db)
-    if not runs:
-        st.info("Generate or import raw reality first.")
-        return
-    reality = st.selectbox("Reality run", [r["run_id"] for r in reversed(runs)], key="doc_reality")
-    if st.button("Generate and persist documentation", type="primary"):
-        baseline, evidence = generate_documentation(export_snapshot(reality, db))
-        result = persist_documentation(baseline, evidence, db)
-        st.success(f"Persisted documentation run {result['run_id']}")
-    with st.expander("Import existing documentation and evidence"):
-        baseline_file = st.file_uploader("Documentation JSON", type=["json"], key="doc_import")
-        evidence_file = st.file_uploader("Documentation evidence JSON", type=["json"], key="doc_evidence_import")
-        if st.button("Import documentation", disabled=baseline_file is None or evidence_file is None):
-            result = persist_documentation(json.loads(baseline_file.getvalue()),
-                                           json.loads(evidence_file.getvalue()), db)
-            st.success(f"Persisted documentation run {result['run_id']}")
-    run = select_run(db, "documentation", "doc_preview_run", source=reality)
-    if run:
-        baseline, evidence = export_documentation(run, db)
-        browse(baseline, "doc_" + run)
-        download("Export documentation JSON", baseline, f"{run}.documentation.json", "doc_download")
-        download("Export evaluation-only evidence", evidence, f"{run}.evidence.json", "doc_ev_download")
-
-
 def attachment_page(db):
     st.header("Attachment Lab")
     st.caption("Build an independent chart variant without modifying baseline documentation or reality.")
@@ -88,6 +59,8 @@ def attachment_page(db):
     if not run:
         return
     baseline, evidence = export_documentation(run, db)
+    if evidence["generator_version"] == "1":
+        st.warning("Legacy v1 baseline: affected notes use the v2 renderer. Generate a new baseline for narrative-controlled comparisons.")
     presets = {p.stem: p for p in sorted(CONFIG_DIR.glob("*.json"))}
     names = ["control"] + [n for n in presets if n != "control"] + ["mislabeled reaction"]
     preset = st.selectbox("Attachment configuration", names, key="attach_preset")
