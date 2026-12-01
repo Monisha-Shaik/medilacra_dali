@@ -8,6 +8,9 @@ import duckdb
 from utils.log_utils import get_logger
 
 logger = get_logger(name="MediLacra", context={"component": "db", "module": "utils.db", "env": "dev"})
+# DuckDB requires compatible connection configurations for a database within
+# a process. Serialize complete connection lifetimes, including read-only and
+# specially configured SQL Viewer connections. Do not nest these contexts.
 _lock = threading.Lock()
 
 
@@ -54,15 +57,23 @@ def writer(db_path: Optional[str] = None):
                 logger.info("duckdb.writer.close", extra={"extra": {"db": db}})
 
 @contextmanager
-def reader(read_only: bool = True, db_path: Optional[str] = None):
-    """Reader connection; closed after use. Safe for quick selects."""
+def reader(read_only: bool = True, db_path: Optional[str] = None, *, config=None):
+    """Short-lived reader, serialized with writers and other connection modes.
+
+    Materialize results inside the context. Do not nest database contexts.
+    The process-local lock does not coordinate separate application processes.
+    """
     db = _normalize_path(db_path) if db_path else get_db_path()
-    logger.info("duckdb.reader.open", extra={"extra": {"db": db, "read_only": read_only}})
-    con = duckdb.connect(db, read_only=read_only)
-    try:
-        yield con
-    finally:
+    with _lock:
+        logger.info("duckdb.reader.open", extra={"extra": {"db": db, "read_only": read_only}})
+        kwargs = {"read_only": read_only}
+        if config is not None:
+            kwargs["config"] = config
+        con = duckdb.connect(db, **kwargs)
         try:
-            con.close()
+            yield con
         finally:
-            logger.info("duckdb.reader.close", extra={"extra": {"db": db}})
+            try:
+                con.close()
+            finally:
+                logger.info("duckdb.reader.close", extra={"extra": {"db": db}})

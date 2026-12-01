@@ -18,7 +18,7 @@ def launch(tmp_path, monkeypatch):
 def category(app, name, view=None):
     app.radio(key="category").set_value(name).run()
     if view is not None:
-        keys = {"Reality": "reality_view", "Experiments": "experiment_view", "Utilities": "utilities_view"}
+        keys = {"Reality": "reality_view", "Clinical Workflow": "clinical_view", "Experiments": "experiment_view", "Utilities": "utilities_view"}
         app.radio(key=keys[name]).set_value(view).run()
     assert not app.exception and not app.error
 
@@ -33,7 +33,7 @@ def test_workbench_navigation(tmp_path, monkeypatch):
     assert not app.exception and not app.error
     for name, view in (("Reality", "Explore"), ("Reality", "Datasets"),
                        ("Utilities", "SQL Viewer"), ("Utilities", "Reference Data"),
-                       ("Documentation", None), ("Experiments", "Attachment Lab"),
+                       ("Clinical Workflow", "Generate"), ("Experiments", "Attachment Lab"),
                        ("Experiments", "Record Comparison"), ("Reality", "Generate")):
         category(app, name, view)
 
@@ -63,7 +63,7 @@ def test_generate_and_explore(tmp_path, monkeypatch):
 def test_documentation_attachment_workbench(tmp_path, monkeypatch):
     app, _ = launch(tmp_path, monkeypatch)
     click(app, "Generate and persist")
-    category(app, "Documentation")
+    category(app, "Clinical Workflow", "Generate")
     click(app, "Generate and persist documentation")
     assert any("Persisted documentation run" in s.value for s in app.success)
     category(app, "Experiments", "Attachment Lab")
@@ -92,3 +92,66 @@ def test_generation_manual_and_json_controls(tmp_path, monkeypatch):
     assert next(w for w in app.number_input if w.label == "Encounters per patient").value == 4
     click(app, "Reset to defaults")
     assert next(w for w in app.number_input if w.label == "Encounters per patient").value == 3
+
+
+def test_clinical_workflow_context_and_packages(tmp_path, monkeypatch):
+    from clinical_registry import clinical_registry
+    app, db = launch(tmp_path, monkeypatch)
+    click(app, "Generate and persist")
+    reality = dataset_registry(db)[0]["run_id"]
+    category(app, "Clinical Workflow", "Generate")
+    assert next(w for w in app.text_input if w.label == "Clinical dataset name").value == "Allergy exercise · Clinical"
+    click(app, "Generate and persist documentation")
+    row = clinical_registry(db, reality)[0]
+    assert row["record_count"] == 45
+    assert row["display_name"] == "Allergy exercise · Clinical"
+    category(app, "Clinical Workflow", "Chart Review")
+    assert [tab.label for tab in app.tabs] == ["Clinical history", "Structured data"]
+    category(app, "Clinical Workflow", "Datasets")
+    click(app, "Prepare dataset packages")
+    # Download controls are rendered after preparation; archive content is tested separately.
+    assert app.session_state["prepared_clinical_packages"][1][:2] == b"PK"
+    category(app, "Reality", "Generate")
+    click(app, "Generate and persist")
+    new_reality = dataset_registry(db)[0]["run_id"]
+    assert new_reality != reality
+    category(app, "Clinical Workflow", "Chart Review")
+    assert not app.tabs
+    assert any("No clinical dataset for this reality" in x.value for x in app.info)
+
+
+def test_generation_selects_v2_with_legacy_run_present(tmp_path, monkeypatch):
+    from clinical_registry import clinical_registry, clinical_label
+    from storage_dali import export_snapshot
+    from storage_documentation import persist_documentation, export_documentation
+    from documentation import generators
+    from documentation.packages import inspect_package
+
+    app, db = launch(tmp_path, monkeypatch)
+    click(app, "Generate and persist")
+    rid = dataset_registry(db)[0]["run_id"]
+    raw = export_snapshot(rid, db)
+    with monkeypatch.context() as legacy:
+        legacy.setattr(generators, "GENERATOR_VERSION", "1")
+        legacy.setattr(generators, "render_note", lambda *args: "Legacy fixture note")
+        old, old_ev = generators.generate_documentation(raw)
+    persist_documentation(old, old_ev, db)
+    category(app, "Clinical Workflow", "Datasets")
+    assert next(w for w in app.selectbox if w.label == "Clinical dataset").value == old["documentation_run_id"]
+    category(app, "Clinical Workflow", "Generate")
+    click(app, "Generate and persist documentation")
+    rows = clinical_registry(db, rid)
+    versions = {row["generator_version"]: row for row in rows}
+    assert set(versions) == {"1", "2"}
+    assert " · v1 · " in clinical_label(versions["1"])
+    assert " · v2 · " in clinical_label(versions["2"])
+    new = versions["2"]["run_id"]
+    assert new != old["documentation_run_id"]
+    click(app, "Open generated dataset")
+    assert app.radio(key="clinical_view").value == "Datasets"
+    assert next(w for w in app.selectbox if w.label == "Clinical dataset").value == new
+    click(app, "Prepare dataset packages")
+    manifest, baseline, _, evidence = inspect_package(app.session_state["prepared_clinical_packages"][1])
+    assert manifest["generator_version"] == evidence["generator_version"] == "2"
+    assert baseline["documentation_run_id"] == new
+    assert export_documentation(old["documentation_run_id"], db) == (old, old_ev)

@@ -1,5 +1,6 @@
 """MediLacra DALI — local synthetic reality workbench."""
 from pathlib import Path
+import logging
 
 import streamlit as st
 import pandas as pd
@@ -9,7 +10,8 @@ from utils.db import get_db_path
 from workbench import available_runs, entity_frame, select_query
 from workbench_ui import table
 from reality_workbench import reality_page, sidebar_summary
-from documentation.workbench_pages import documentation_page, attachment_page, comparison_page
+from documentation.workbench_pages import attachment_page, comparison_page
+from documentation.clinical_workspace import clinical_page, sidebar_clinical
 
 
 st.set_page_config(page_title="MediLacra DALI", layout="wide")
@@ -55,7 +57,7 @@ def reference_page(db):
 
 with st.sidebar:
     st.header("Workbench")
-    category = st.radio("Category", ["Reality", "Documentation", "Experiments", "Utilities"],
+    category = st.radio("Category", ["Reality", "Clinical Workflow", "Experiments", "Utilities"],
                         key="category")
     db = st.text_input("DuckDB path", get_db_path())
     st.caption("Local synthetic data. No patient data from clinical systems.")
@@ -67,8 +69,8 @@ try:
         db = str(Path(db).expanduser().resolve())
         if category == "Reality":
             reality_page(db)
-        elif category == "Documentation":
-            documentation_page(db)
+        elif category == "Clinical Workflow":
+            clinical_page(db)
         elif category == "Experiments":
             view = st.radio("Experiment workspace", ["Attachment Lab", "Record Comparison"],
                             horizontal=True, key="experiment_view")
@@ -79,5 +81,7 @@ try:
             {"SQL Viewer": sql_page, "Reference Data": reference_page}[view](db)
         with st.sidebar:
             sidebar_summary(db)
+            sidebar_clinical(db)
 except Exception as exc:
+    logging.getLogger("MediLacra").exception("Workbench operation failed")
     st.error(f"Workbench error: {exc}")

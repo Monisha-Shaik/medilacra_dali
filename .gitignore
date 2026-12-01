@@ -226,3 +226,6 @@ __marimo__/
 /output/
 *.duckdb
 *.duckdb.wal
+
+# Local runtime logs
+/logs/
