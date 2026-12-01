@@ -10,10 +10,10 @@ DALI is a local research workbench. You need Git and Python 3.13 (the developmen
 
 ### First-time installation
 
-While the workbench PR is open, clone its feature branch:
+Clone the default branch:
 
 ```bash
-git clone --branch feature/streamlit-workbench https://github.com/natosit-dev/medilacra_dali.git
+git clone https://github.com/natosit-dev/medilacra_dali.git
 cd medilacra_dali
 conda create -n dali python=3.13 -y
 conda activate dali
@@ -21,17 +21,11 @@ python -m pip install -r requirements-ui.txt
 python -m pytest -xq
 ```
 
-Once [PR #4](https://github.com/natosit-dev/medilacra_dali/pull/4) is merged into main, new users can use the default branch instead:
-
-```bash
-git clone https://github.com/natosit-dev/medilacra_dali.git
-```
-
-Then follow the environment and installation steps above. If you already have a suitable Python 3.13 environment, you can reuse it rather than creating another one.
+If you already have a suitable Python 3.13 environment, you can reuse it rather than creating another one.
 
 ### Updating an existing checkout
 
-From the repository root, with the workbench branch checked out:
+From the repository root, with main checked out:
 
 ```bash
 conda activate dali
@@ -40,7 +34,7 @@ python -m pip install -r requirements-ui.txt
 python -m pytest -xq
 ```
 
-If your existing checkout is on a different branch, first run `git fetch origin` and `git switch feature/streamlit-workbench` while PR #4 is open. After PR #4 is merged, use `git switch main` and `git pull --ff-only`. Do not discard local changes to force an update.
+If your checkout is on another branch, run `git fetch origin` and `git switch main` first. Do not discard local changes to force an update.
 
 ### Launch the workbench
 
@@ -80,7 +74,7 @@ The baseline passed six local tests and the initial medication/allergy phase pas
 
 ## Scope
 
-The local Streamlit workbench inspects raw synthetic reality. FHIR, HL7 message serialization, PIQI, SMART on FHIR and clinical documentation/reconciliation are outside the current scope. Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
+The local Streamlit workbench inspects raw synthetic reality. Deterministic baseline clinical documentation is available via the CLI. Attachment/mutation, FHIR, HL7 message serialization, PIQI, SMART on FHIR and clinical reconciliation are outside the current scope. Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
 
 ## Inspect raw longitudinal reality
 
@@ -109,3 +103,13 @@ python -m streamlit run medi_lacra_app.py --server.address 127.0.0.1
 ```
 
 Set the DuckDB path in the sidebar (for example `output/dali.duckdb`). Generate Reality, Reality Explorer, SQL Viewer, Reference Data and Generation Runs use the same raw generation/persistence APIs as the CLI. See [DALI-015](docs/DALI-015.md).
+
+## Generate baseline clinical documentation
+
+```bash
+python -m documentation.inspect_documentation output/dali-longitudinal-exercise.json \\
+  --out output/dali-documentation.json \\
+  --evidence-out output/dali-documentation-evidence.json
+```
+
+The documentation file contains only the baseline recorded entities and templated notes. The separate evaluation manifest contains truth links and checksums. Same exact source snapshot and catalog yield identical output. No mutation at this stage. See [DALI-017–020](docs/DALI-017-020.md).

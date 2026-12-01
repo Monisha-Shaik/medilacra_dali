@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "catalog_version": "0.1.0",
+  "catalog_version": "0.2.0",
   "reviewed_on": "2026-11-30",
-  "status": "draft_reference",
-  "scope": "Minimal terminology bindings for existing DALI entities and proposed documentation; not an implementation-guide value set.",
+  "status": "minimal_baseline_unpinned",
+  "scope": "DALI documentation baseline only; not an implementation-guide value set.",
   "release_versions": {
     "loinc": null,
     "rxnorm": null,
@@ -20,14 +20,6 @@
       "source": "https://loinc.org/11506-3"
     },
     {
-      "local_id": "pharmacist_consult_note",
-      "system": "http://loinc.org",
-      "code": "93024-8",
-      "display": "Pharmacist Consult Note",
-      "role": "document",
-      "source": "https://loinc.org/93024-8"
-    },
-    {
       "local_id": "allergy_list",
       "system": "http://loinc.org",
       "code": "48765-2",
@@ -36,44 +28,12 @@
       "source": "https://loinc.org/48765-2"
     },
     {
-      "local_id": "reported_allergy_history",
-      "system": "http://loinc.org",
-      "code": "10155-0",
-      "display": "History of allergies, reported",
-      "role": "section",
-      "source": "https://loinc.org/10155-0"
-    },
-    {
-      "local_id": "reported_medication_allergy",
-      "system": "http://loinc.org",
-      "code": "11382-9",
-      "display": "Medication allergy - Reported",
-      "role": "observation",
-      "source": "https://loinc.org/11382-9"
-    },
-    {
       "local_id": "medication_history",
       "system": "http://loinc.org",
       "code": "10160-0",
       "display": "History of Medication use Narrative",
       "role": "section",
       "source": "https://loinc.org/10160-0"
-    },
-    {
-      "local_id": "administered_medication_history",
-      "system": "http://loinc.org",
-      "code": "29549-3",
-      "display": "Medication administered Narrative",
-      "role": "section",
-      "source": "https://loinc.org/29549-3"
-    },
-    {
-      "local_id": "provider_orders",
-      "system": "http://loinc.org",
-      "code": "46209-3",
-      "display": "Provider orders",
-      "role": "section",
-      "source": "https://loinc.org/46209-3"
     },
     {
       "local_id": "ING-001",
@@ -108,7 +68,7 @@
       "code": "308191",
       "display": "amoxicillin 500 MG Oral Capsule",
       "role": "clinical_drug",
-      "source": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f27237d7-123a-44ba-97df-b2446a94e3e5"
+      "source": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=039d2677-b04f-436c-e063-6294a90ac519"
     },
     {
       "local_id": "MED-002",
@@ -116,7 +76,7 @@
       "code": "310965",
       "display": "ibuprofen 200 MG Oral Tablet",
       "role": "clinical_drug",
-      "source": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3d71e29f-0648-7377-e063-6294a90a8a29"
+      "source": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=216e5600-56b4-44b0-88b7-69adfb245802"
     },
     {
       "local_id": "MED-003",
@@ -124,7 +84,7 @@
       "code": "313782",
       "display": "acetaminophen 325 MG Oral Tablet",
       "role": "clinical_drug",
-      "source": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c26f1872-ebff-4164-bf64-4272df43a2db"
+      "source": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1f4ac0e6-e986-4c22-8248-0691d64e1a30"
     },
     {
       "local_id": "RXN-001",
@@ -165,20 +125,6 @@
       "display": "milligram",
       "role": "dose_unit",
       "source": "https://ucum.org/ucum"
-    }
-  ],
-  "deferred": [
-    {
-      "system": "NCPDP",
-      "reason": "Select SCRIPT/ECL fields and release only when pharmacy transaction evidence is modeled; no NCPDP codes assigned.",
-      "sources": [
-        "https://www.ncpdp.org/Resources/NCPDP-Standards-Matrix",
-        "https://www.ncpdp.org/Resources/Process-Overview-for-External-Code-List-and"
-      ]
-    },
-    {
-      "system": "NDC",
-      "reason": "Current generated products have no manufacturer/package identity; do not invent a specific NDC."
     }
   ]
 }
