@@ -9,7 +9,7 @@ From the repository root, with main checked out:
 ```bash
 conda activate dali
 git pull --ff-only
-python -m pip install -r requirements-ui.txt
+python -m pip install -r requirements-ui.txt -c constraints.txt
 python -m pytest -xq
 ```
 
@@ -34,7 +34,7 @@ The imported code retains the upstream AGPL v3 license; no relicensing is implie
 From the repository root in an isolated Python environment:
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -c constraints.txt
 python -m pytest -q
 python -c 'from hl7_demo.generators import gen_patient, gen_encounter; p=gen_patient(); e=gen_encounter(p.patient_id); print(p); print(e)'
 ```
@@ -67,7 +67,7 @@ DuckDB names the database catalog after the file stem. For `output/dali.duckdb`,
 ## Local Streamlit workbench
 
 ```bash
-python -m pip install -r requirements-ui.txt
+python -m pip install -r requirements-ui.txt -c constraints.txt
 python -m streamlit run medi_lacra_app.py --server.address 127.0.0.1
 ```
 
@@ -123,3 +123,9 @@ ZIPs exclude the baseline, reality and evaluation evidence.
 Checkpoint B.3: owner local regression suite 80 passed at 789302e; targeted
 mutations and lossless repeated restoration demonstrated. See
 [Experiments consolidation and validation](CONSOLIDATION-EXPERIMENTS.md).
+
+## SQL Viewer recovery
+
+The result row limit does not bound query cost. Connections share a process-local lock, so an expensive SELECT can delay other workbench operations. Use scoped queries, filters and small results. If a query does not return, stop the Streamlit process from its terminal with Ctrl+C; if necessary, terminate that process using your operating system's process controls. Restart Streamlit and reopen the same database. Do not delete the database or start another writer as a recovery strategy. Forced process termination is a last resort; unsaved UI state can be lost. SQL Viewer has no separate cancellation service.
+
+Verification and diagnostic downloads are timestamped in UTC. Verification timestamps describe completion of the attempted check, not archive export or download time. Runtime timestamps describe observation. Stored evidence consistency is not independent execution replay.

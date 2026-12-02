@@ -15,7 +15,7 @@ from storage_documentation import persist_documentation, persist_attachment
 from utils.db import writer
 from utilities import (database_catalog, table_query, example_queries, reference_entities,
                        terminology_catalog, filter_terminology, lineage_inventory, database_counts,
-                       verify_lineage, inspect_archive, runtime_information)
+                       verify_lineage, inspect_archive, runtime_information, report_filename)
 from workbench import select_query
 
 
@@ -107,6 +107,7 @@ def test_lineage_and_projection_tampering(stored):
     for kind,n in (("reality",1),("clinical",2),("experiment",3)):
         report=verify_lineage(db,kind,ids[kind])
         assert report["status"]=="verified" and len(report["checks"])==n
+        assert report["verified_at"].endswith("Z")
     assert db.read_bytes()==original
     with writer(str(db)) as con:
         con.execute("UPDATE dali_reality.patients SET patient_name='tampered' WHERE run_id=?",[ids["reality"]])
@@ -132,9 +133,10 @@ def test_all_package_types_without_restoration(stored):
             result=inspect_archive(data)
             expected=("experiment-" if kind=="experiment" else "")+("clinical-only" if only else "research")
             assert result["package_type"]==expected
+            assert result["verified_at"].endswith("Z")
             checks={r["check"]:r["status"] for r in result["checks"]}
             assert checks["Source reality and documentation lineage"]==("not applicable" if only else "verified")
-            assert checks["Experimental differences and mutation audit"]==("verified" if kind=="experiment" and not only else "not applicable")
+            assert checks["Stored mutation evidence internally consistent"]==("verified" if kind=="experiment" and not only else "not applicable")
             assert checks["Payload byte counts and SHA-256 hashes"]=="verified"
     assert db.read_bytes()==before
 
@@ -162,5 +164,15 @@ def test_runtime_diagnostics(stored,monkeypatch):
     assert info["running_documentation_generator"]["version"]=="2"
     assert info["running_attachment_engine"]["version"]=="2"
     assert info["database_bytes"]==db.stat().st_size
+    assert info["observed_at"].endswith("Z")
     assert "repository_revision_on_disk" in info
     assert "DO_NOT_EXPORT_THIS" not in str(info)
+
+def test_report_filename_uses_observation_time():
+    stamp = "2026-12-02T16:26:51.123456Z"
+    expected = "dali-lineage-verification-20261202T162651123456Z.json"
+    assert report_filename("dali-lineage-verification", stamp) == expected
+    assert report_filename("dali-lineage-verification", stamp) == expected
+    assert report_filename("dali-lineage-verification", "2026-12-02T11:26:51.123456-05:00") == expected
+    with pytest.raises(ValueError):
+        report_filename("dali-lineage-verification", "2026-12-02T16:26:51")

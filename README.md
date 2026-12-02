@@ -17,7 +17,7 @@ git clone https://github.com/natosit-dev/medilacra_dali.git
 cd medilacra_dali
 conda create -n dali python=3.13 -y
 conda activate dali
-python -m pip install -r requirements-ui.txt
+python -m pip install -r requirements-ui.txt -c constraints.txt
 python -m pytest -xq
 python -m streamlit run medi_lacra_app.py --server.address 127.0.0.1
 ```
@@ -280,7 +280,7 @@ DALI is designed to run locally without external clinical services, API credenti
 - Python 3.13
 - Conda or another Python environment manager
 
-Development and local validation have primarily been performed using WSL2 and Conda.
+Development and local validation have primarily been performed using WSL2 and Conda. The direct dependency versions observed in the accepted local regression run are recorded in `constraints.txt`; this is not a complete transitive lockfile.
 
 ### Installation
 

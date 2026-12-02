@@ -1,6 +1,5 @@
 """Portable attachment packages. Historical evidence is validated, not rerendered."""
 import io
-import re
 from datetime import datetime, timezone
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -156,39 +155,3 @@ def import_experiment_package(db,data):
     return {"reality_run_id":rid,"documentation_run_id":did,"attachment_run_id":aid,
             "reality_imported":raw_result["imported"],"documentation_imported":doc_result["imported"],
             "attachment_imported":exp_result["imported"]}
-
-
-def package_controls(db,row):
-    import streamlit as st
-    name=re.sub(r"[^A-Za-z0-9._-]+","-",experiment_name(row)).strip("-.") or "experiment"
-    key="exp_package:"+db+":"+row["run_id"]+":"+experiment_name(row)
-    st.markdown("**Export experiment**")
-    st.caption("Research includes baseline, reality and evidence. Clinical-only excludes all three.")
-    if st.button("Prepare experiment packages",key=key):
-        st.session_state["prepared_experiment_packages"]=(key,export_experiment_package(db,row["run_id"]),
-            export_experiment_package(db,row["run_id"],clinical_only=True))
-    prepared=st.session_state.get("prepared_experiment_packages")
-    if prepared and prepared[0]==key:
-        for i,kind in enumerate(("research","clinical"),1):
-            st.download_button("Download "+kind+" package",prepared[i],file_name=name+"-"+kind+".zip",
-                               mime="application/zip",key=key+":"+kind)
-
-
-def import_controls(db):
-    import streamlit as st
-    from reality_workbench import activate
-    from clinical_context import activate_clinical
-    from experiment_context import activate_experiment
-    with st.expander("Restore experiment research package"):
-        archive=st.file_uploader("Experiment research ZIP",type=["zip"],key="experiment_package_import")
-        if st.button("Restore experiment",disabled=archive is None):
-            result=import_experiment_package(db,archive.getvalue())
-            rid,did,aid=(result[k] for k in ("reality_run_id","documentation_run_id","attachment_run_id"))
-            activate(db,rid)
-            activate_clinical(db,rid,did)
-            activate_experiment(db,did,aid)
-            st.session_state["experiment_import_receipt"]=(db,aid)
-            st.rerun()
-    receipt=st.session_state.get("experiment_import_receipt")
-    if receipt and receipt[0]==db:
-        st.success("Restored experiment "+receipt[1])
