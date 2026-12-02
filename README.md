@@ -1,16 +1,14 @@
-# medilacra_dali
+# MediLacra DALI
 
-**Medilacra Drug Allergy Labeling Investigations (DALI)**
+**Drug Allergy Labeling Investigations**
 
-Experimental extension of MediLacra's synthetic clinical reality generators. The initial goal is to generate linked patient, encounter, medication and allergy realities before introducing any message representation or clinical inference.
+An open-source research workbench for investigating the relationship between clinical reality, clinical documentation, information quality, and clinical inference.
 
-## Getting started
+Part of the MediLacra ecosystem.
 
-DALI is a local research workbench. You need Git and Python 3.13 (the development environment used for testing), plus Conda or another Python environment manager. Run the commands in a terminal; on Windows, WSL2 is the development environment used so far.
+## Quick start
 
-### First-time installation
-
-Clone the default branch:
+With Git and Conda installed:
 
 ```bash
 git clone https://github.com/natosit-dev/medilacra_dali.git
@@ -19,138 +17,405 @@ conda create -n dali python=3.13 -y
 conda activate dali
 python -m pip install -r requirements-ui.txt
 python -m pytest -xq
+python -m streamlit run medi_lacra_app.py --server.address 127.0.0.1
 ```
 
-If you already have a suitable Python 3.13 environment, you can reuse it rather than creating another one.
+Open [http://localhost:8501](http://localhost:8501) in your browser. Use synthetic data only. If you already have a suitable Python 3.13 environment, reuse it instead of creating another one.
 
-### Updating an existing checkout
+## What is DALI?
 
-From the repository root, with main checked out:
+Healthcare information is a representation of reality, not reality itself.
+
+A patient may have a drug allergy that has never been documented. A documented allergy may actually be a nonallergic adverse reaction. A medication order may exist without an administration. An administration may exist without a recorded outcome.
+
+These distinctions matter when clinical information is used to make decisions.
+
+DALI provides an experimental environment in which we can generate synthetic clinical realities, simulate their documentation, deliberately alter the available information, and investigate the consequences.
+
+By holding the underlying clinical reality constant while varying its representation, we can construct controlled experiments involving missing, incomplete, conflicting, duplicated, or inaccurate clinical information.
+
+Drug allergy labeling is the initial research domain.
+
+## Research questions
+
+DALI is designed to support investigations into questions such as:
+
+- What information is available to support a drug allergy label?
+- What happens when reaction details or exposure outcomes are missing?
+- Can a system distinguish an undocumented outcome from a documented absence of a reaction?
+- How does conflicting terminology affect the interpretation of clinical records?
+- What happens when a nonallergic adverse reaction is documented as an allergy?
+- Does the meaning of clinical information survive transformation into standardized healthcare messages?
+- What conclusions can reasonably be drawn from the available information, and what remains unknown?
+
+DALI generates the experimental datasets needed to investigate these questions. It does not currently make clinical recommendations or adjudicate allergy labels.
+
+## How it works
+
+DALI separates three distinct layers of information.
+
+```text
+Synthetic Clinical Reality
+          |
+          v
+Clinical Documentation
+          |
+          v
+Experimental Representation
+```
+
+Each layer is independently identifiable, inspectable, and preserved.
+
+### 1. Reality — What happened?
+
+The reality generator constructs a synthetic clinical world containing patients, longitudinal encounters, medication exposures, allergy susceptibility, reactions, and outcomes.
+
+These events and relationships exist independently of whether they are subsequently documented.
+
+For example, a synthetic patient may have:
+
+- An underlying drug allergy.
+- A medication order and administration.
+- An allergic reaction following administration.
+- Resolution of that reaction.
+- A subsequent exposure without a reaction during a defined observation window.
+
+The generator preserves the relationships between these events.
+
+An absence of reaction during a particular exposure does not automatically resolve the underlying allergy susceptibility.
+
+### 2. Clinical Workflow — What was documented?
+
+DALI generates a separate clinical representation of the synthetic reality.
+
+This includes structured clinical records, medication documentation, allergy labels, coded assertions, timestamps, authorship, and narrative clinical notes.
+
+Documentation has its own identity and provenance. It is not treated as interchangeable with the underlying reality.
+
+The initial documentation dataset serves as a complete-information control within the modeled clinical scope.
+
+### 3. Experiments — What information is available?
+
+The experiment engine takes clinical documentation and applies explicitly configured information transformations.
+
+Supported operations include:
+
+| Operation | Description |
+|---|---|
+| Attach | Include an existing clinical record |
+| Omit record | Withhold an entire record |
+| Omit field | Remove a particular piece of information |
+| Replace field | Modify a documented assertion |
+| Duplicate record | Introduce redundant documentation |
+| Add record | Introduce a new clinical assertion |
+
+These operations can be combined into ordered experimental configurations.
+
+The original reality and baseline documentation remain unchanged. Each experiment produces an independently identifiable clinical dataset and a separate record of its transformations.
+
+Clinical notes affected by structured information changes are rendered from the available clinical records, rather than regenerated from hidden reality.
+
+## An example experiment
+
+Consider a synthetic patient with three medication exposures:
+
+| Encounter | Underlying event |
+|---|---|
+| Encounter 1 | Medication administration followed by an allergic reaction |
+| Encounter 2 | Different medication followed by a nonallergic adverse reaction |
+| Encounter 3 | Subsequent exposure without a reaction during the modeled observation window |
+
+DALI can generate several representations of this same clinical history.
+
+| Experiment | Available information |
+|---|---|
+| Control | Complete baseline documentation |
+| Missing reaction | Allergy label without reaction details |
+| Missing outcome | Administration documented without its outcome |
+| Conflicting coding | Inconsistent coded information |
+| Duplicate allergy | Redundant allergy documentation |
+| Unsupported allergy | Nonallergic reaction documented as an allergy |
+
+The underlying clinical reality is identical across these experiments.
+
+Only the information available to the recipient changes.
+
+This provides a foundation for evaluating how clinical applications, information quality tools, interoperability systems, and clinical reasoning systems respond to differences in available evidence.
+
+## The research workbench
+
+DALI provides a local Streamlit application organized into four workspaces.
+
+### Reality
+
+Generate, inspect, and manage synthetic clinical realities.
+
+- Configurable population generation.
+- Controlled longitudinal clinical exercises.
+- Patient and encounter exploration.
+- Medication exposure and outcome histories.
+- Named datasets.
+- JSON configuration, import, and export.
+
+### Clinical Workflow
+
+Generate and review clinical documentation derived from a selected reality.
+
+- Deterministic documentation generation.
+- Longitudinal clinical chart review.
+- Structured clinical record inspection.
+- Narrative clinical notes.
+- Named clinical datasets.
+- Research and clinical-only exports.
+
+### Experiments
+
+Configure information transformations and inspect their effects.
+
+- Preconfigured experimental scenarios.
+- Manual mutation configuration.
+- Advanced JSON editing.
+- Ordered operation preview and approval.
+- Side-by-side clinical chart comparison.
+- Structured record differences.
+- Experimental dataset export and restoration.
+
+### Utilities
+
+Inspect the application, its data, and its research evidence.
+
+- Read-only SQL Viewer.
+- Dynamic database schema discovery.
+- Editable SQL query examples.
+- Reference data inspection.
+- Current and historical terminology catalogs.
+- Dataset lineage inspection.
+- Snapshot and persistence integrity verification.
+- Research package inspection.
+- Runtime and dependency diagnostics.
+
+Utilities are observational. They do not generate or modify clinical datasets.
+
+## Experimental evidence and provenance
+
+DALI preserves the inputs, outputs, and recorded transformations associated with each experiment.
+
+```text
+Reality Dataset
+    |
+    +-- Clinical Dataset
+            |
+            +-- Control Experiment
+            +-- Missing Reaction Experiment
+            +-- Missing Outcome Experiment
+            +-- Conflicting Coding Experiment
+```
+
+Datasets retain independent identifiers, checksums, source relationships, and applicable software and configuration provenance.
+
+Friendly dataset names are separate from content identity.
+
+Original datasets are preserved when new experimental representations are generated. Historical artifacts can be inspected without regenerating them using newer software.
+
+### Research packages
+
+Research packages provide portable collections of experimental data and supporting evidence.
+
+Depending on the dataset type, these may contain:
+
+- Original synthetic reality.
+- Baseline clinical documentation.
+- Experimental clinical documentation.
+- Experiment configuration.
+- Evaluation manifests.
+- Structured CSV projections.
+- Dataset identifiers and lineage.
+- File inventories and SHA-256 checksums.
+
+Research packages can be restored into another local DALI database without regenerating the original synthetic population.
+
+### Clinical-only packages
+
+Clinical-only packages contain the clinical representation intended for consumption by another system, without the underlying reality or experimental evaluation evidence.
+
+This separation allows researchers to preserve knowledge of the experiment while withholding that knowledge from the system being evaluated.
+
+The local DALI database itself is not an access-control or security boundary.
+
+### What verification means
+
+DALI provides artifact integrity checks, dataset lineage checks, persistence checks, and validation of stored mutation evidence.
+
+These checks do not independently establish clinical validity, authenticity, clinical conformance, or the correctness of every historical transformation.
+
+## Clinical scope
+
+The initial implementation deliberately models a small clinical universe.
+
+| Domain | Current scope |
+|---|---|
+| Medications | Amoxicillin, ibuprofen, acetaminophen |
+| Care settings | Outpatient and emergency medicine |
+| Patient histories | Single or multiple encounters |
+| Allergy susceptibility | Persistent synthetic drug allergy state |
+| Exposure events | Medication orders and administrations |
+| Reactions | Allergic and nonallergic reactions |
+| Outcomes | Allergic reaction, nonallergic reaction, or no reaction within a defined window |
+| Documentation | Structured clinical records and narrative notes |
+| Terminology | Selected RxNorm, SNOMED CT, LOINC, and UCUM bindings |
+
+The limited scope is intentional. DALI is an experimental research environment, not an attempt to simulate the entire healthcare system.
+
+Generation probabilities and clinical scenarios are synthetic test parameters, not epidemiological estimates or treatment recommendations.
+
+## Getting started
+
+DALI is designed to run locally without external clinical services, API credentials, or cloud infrastructure.
+
+### Requirements
+
+- Git
+- Python 3.13
+- Conda or another Python environment manager
+
+Development and local validation have primarily been performed using WSL2 and Conda.
+
+### Installation
+
+Use the [quick start](#quick-start) above for first-time installation. See the [usage and command-line reference](docs/USAGE.md) for updating an existing checkout and running individual research mechanisms.
+
+### Run the regression suite
 
 ```bash
-conda activate dali
-git pull --ff-only
-python -m pip install -r requirements-ui.txt
 python -m pytest -xq
 ```
 
-If your checkout is on another branch, run `git fetch origin` and `git switch main` first. Do not discard local changes to force an update.
-
-### Launch the workbench
+### Launch the application
 
 ```bash
 python -m streamlit run medi_lacra_app.py --server.address 127.0.0.1
 ```
 
-Open [http://localhost:8501](http://localhost:8501) in your browser. No external clinical services or API credentials are needed. Package installation and cloning require internet access; ordinary local workbench use does not.
+Open http://localhost:8501 in your browser.
 
-### First exercise
+Internet access is required for cloning and initial dependency installation. Ordinary local workbench use does not require internet access.
 
-1. On **Generate Reality**, choose a database path such as `output/dali.duckdb` in the sidebar.
-2. Keep the default three patients, three encounters per patient, seed 43 and controlled reaction exercise enabled.
-3. Select **Generate and persist**. Expect three patients, nine encounters, three patient allergies, nine medication orders, nine administrations, three allergic reactions and nine exposure outcomes.
-4. On **Reality Explorer**, select the generation run and a patient. Inspect the three visits and their allergic, nonallergic and no-reaction outcomes.
-5. Use **SQL Viewer**, **Reference Data** and **Generation Runs** to inspect and export the generated records. The latter exports the original JSON snapshot.
+### First experiment
 
-All data is synthetic. The controlled exercise is a mechanism test, not a clinically representative population. Generated data and database files stay local; never upload real patient information or credentials. To reopen the same data later, use the same database path.
+1. Open **Reality → Generate**.
+2. Select a local database, such as `output/dali.duckdb`.
+3. Generate the default controlled exercise with three patients and three encounters per patient.
+4. Inspect their longitudinal histories under **Reality → Explore**.
+5. Open **Clinical Workflow → Generate** and create the baseline clinical documentation.
+6. Review the generated records under **Clinical Workflow → Chart Review**.
+7. Open **Experiments → Configure** and select an experimental preset.
+8. Preview and apply the experiment.
+9. Use **Experiments → Compare** to examine how the available clinical information has changed.
+10. Export the experiment from **Experiments → Datasets**.
+11. Use **Utilities** to inspect its lineage, terminology, database records, and package integrity.
 
-## Baseline
+The default controlled exercise produces 45 baseline clinical records:
 
-This is a scoped, source-preserving import of the raw entity generators and DuckDB persistence from [MediLacra main](https://github.com/natosit-dev/medilacra/tree/9a55f0f2dc7f120a98021ac0d9def43e83bc8b5b). See [the baseline manifest](docs/baseline-manifest.json) for exact source blob hashes and exclusions. The original baseline is preserved in Git history. Subsequent DALI development adds medication and allergy generation and optional dated encounter history.
+| Record type | Count |
+|---|---:|
+| Allergy labels | 3 |
+| Medication orders | 9 |
+| Medication administrations | 9 |
+| Reaction records | 6 |
+| Exposure outcomes | 9 |
+| Clinical notes | 9 |
+| **Total** | **45** |
 
-The imported code retains the upstream AGPL v3 license; no relicensing is implied. The destination repository's initial GPL v2 template is superseded by the original upstream license for this baseline.
+## Technical architecture
 
-## Local baseline check
+DALI is implemented primarily in Python using DuckDB for local persistence and Streamlit for presentation.
 
-From the repository root in an isolated Python environment:
+It reuses existing MediLacra entity generators, synthetic reference data, scenario routing, and persistence functionality.
 
-```bash
-python -m pip install -r requirements.txt
-python -m pytest -q
-python -c 'from hl7_demo.generators import gen_patient, gen_encounter; p=gen_patient(); e=gen_encounter(p.patient_id); print(p); print(e)'
-```
+| Component | Responsibility |
+|---|---|
+| Python | Generation, documentation, transformation, validation |
+| DuckDB | Local dataset persistence and analytical inspection |
+| Streamlit | Research workbench |
+| Faker | Synthetic demographic generation |
+| JSON | Configuration, canonical snapshots, structured evidence |
+| CSV | Analytical data projections |
+| ZIP | Portable research and clinical packages |
+| pytest | Automated regression testing |
 
-The baseline passed six local tests and the initial medication/allergy phase passed thirteen local tests, as reported by the user on 2026-11-30. This is synthetic test data only; never load real patient data or credentials into the repository.
+The underlying generation, documentation, mutation, and persistence mechanisms are also accessible through command-line interfaces.
 
-## Scope
+The graphical workbench is not required to execute the core research mechanisms.
 
-The local Streamlit workbench inspects raw synthetic reality. Deterministic documentation and attachment are available via CLI and workbench. FHIR, HL7 message serialization, PIQI, SMART on FHIR and clinical reconciliation are outside the current implementation. See [build plan](docs/BUILD-PLAN.md). Existing upstream scenario YAML is retained unchanged; new configuration can use JSON.
+## Development status
 
-## Inspect raw longitudinal reality
+DALI is under active development.
 
-```bash
-python -m hl7_demo.inspect_reality --patients 3 --encounters-per-patient 3 --seed 43 --as-of 2026-11-30 --exercise-reactions --out output/dali-longitudinal-exercise.json
-```
+The initial reality, documentation, and experimental transformation layers have been implemented, along with the four workbench categories.
 
-The exercise deliberately produces an allergic, nonallergic and no-reaction outcome for each patient's three visits. Ordinary generation uses [JSON controls](config/generation.json); override them with `--config PATH`. Omit `--encounters-per-patient` for the one-visit default. See [decisions and scope](docs/DALI-007-013.md). No downstream representations yet.
+The December 2, 2026 regression execution at commit `b2263c79859a4b9ceeec71e93d5b77ceb5d99a49` completed successfully:
 
-## Persist and inspect reality in DuckDB
+- 91 automated tests passed.
+- Python 3.13.18.
+- DuckDB 2.0.1.
+- Streamlit 1.67.0.
 
-```bash
-python -m hl7_demo.persist_reality --db output/dali.duckdb import output/dali-longitudinal-exercise.json
-python -m hl7_demo.persist_reality --db output/dali.duckdb list
-```
+Controlled information mutations and portable experiment restoration have also been demonstrated through local execution and examination of exported artifacts.
 
-See [DALI-014](docs/DALI-014.md) for schema, run-scoped identity, import/export and the exposure history view. The inherited main-schema storage remains unchanged; DALI's full-fidelity records live in the `dali_reality` schema. No new dependencies.
+### Roadmap
 
-DuckDB names the database catalog after the file stem. For `output/dali.duckdb`, use `dali_reality.exposure_history` (or `dali.dali_reality.exposure_history`) in direct SQL. The persistence CLI resolves the catalog automatically. The filename stem `dali_reality` is reserved to prevent catalog/schema ambiguity.
+| Checkpoint | Scope | Status |
+|---|---|---|
+| A | Clinical documentation generation | Implemented |
+| B | Experimental transformations and research workbench | Implemented; final consolidation underway |
+| C | Controlled clinical scenario completion | Planned |
+| D | FHIR R4 representation and interoperability testing | Planned |
+| E | Reproducible 100-patient research dataset and handoff | Planned |
 
-## Local Streamlit workbench
+The current MVP ends with completed FHIR R4 transaction bundles and a reproducible research dataset.
 
-```bash
-python -m pip install -r requirements-ui.txt
-python -m streamlit run medi_lacra_app.py --server.address 127.0.0.1
-```
+Subsequent research may incorporate PIQI assessment, CQL, SMART on FHIR, clinical reconciliation applications, and other downstream evaluation mechanisms.
 
-Set the DuckDB path in the sidebar (for example `output/dali.duckdb`). Generate Reality, Reality Explorer, SQL Viewer, Reference Data and Generation Runs use the same raw generation/persistence APIs as the CLI. See [DALI-015](docs/DALI-015.md).
+These are not part of the current implementation.
 
-## Generate baseline clinical documentation
+See [the build plan](docs/BUILD-PLAN.md) for detailed scope, decisions, and implementation checkpoints.
 
-```bash
-python -m documentation.inspect_documentation output/dali-longitudinal-exercise.json \\
-  --out output/dali-documentation.json \\
-  --evidence-out output/dali-documentation-evidence.json
-```
+## Relationship to MediLacra
 
-The documentation file contains only the baseline recorded entities and templated notes. The separate evaluation manifest contains truth links and checksums. Same exact source snapshot and catalog yield identical output. No mutation at this stage. See [DALI-017–020](docs/DALI-017-020.md).
+MediLacra is a collection of experimental healthcare data generation, interoperability, and information quality tools.
 
-## Attach and mutate clinical documentation
+DALI extends this work into controlled clinical information experimentation.
 
-Keep the original reality and documentation JSONs. The attachment CLI generates a separate variant and mutation evidence:
+Its relationship to the wider ecosystem can be understood as:
 
-```bash
-python -m documentation.inspect_attachment output/dali-documentation.json config/attachment/missing_outcome.json --out output/dali-missing-outcome.json --evidence-out output/dali-missing-outcome-evidence.json
-```
+| Project | Research concern |
+|---|---|
+| MediLacra | Synthetic healthcare reality and data generation |
+| MediLacra DALI | Clinical documentation and controlled information variation |
+| MediLacra FHIR Engine | Healthcare information representation and exchange |
+| PIQITT | Information quality assessment and semantic preservation |
 
-To inspect existing documentation in the workbench, import its source reality and then baseline+evidence into the same database:
+DALI builds on the principle that healthcare information should be evaluated not merely as a syntactically valid message, but as a representation of events, relationships, and assertions about reality.
 
-```bash
-python -m hl7_demo.persist_reality --db output/dali.duckdb import output/dali-longitudinal-exercise.json
-python -m documentation.persist --db output/dali.duckdb import output/dali-documentation.json output/dali-documentation-evidence.json
-python -m documentation.persist --db output/dali.duckdb list documentation
-```
+## Limitations
 
-Launch Streamlit, choose the same DB, and use Clinical Workflow (Generate / Chart Review / Datasets) and Experiments (Configure / Compare / Datasets). Presets target the controlled three-patient exercise. Control preserves all 45 records; missing outcome removes three outcome records and updates their notes. See [DALI-021–024](docs/DALI-021-024.md) for CLI, storage, audit and limitations. Clinical exports exclude evaluation manifests; the local database itself is not a security boundary.
+- All generated patient information is synthetic.
+- Clinical scenarios are bounded and are not clinically representative populations.
+- Generation from identical configurations is not yet fully deterministic; preserved snapshots provide reproducible experimental inputs.
+- Terminology bindings are intentionally limited, and external release versions are not yet pinned.
+- The documentation model does not simulate the complete lifecycle of a clinical chart.
+- FHIR serialization and clinical assessment are not yet implemented.
+- Integrity verification is not equivalent to clinical validity.
+- The application is a trusted local research workbench, not a production or multi-tenant clinical system.
 
-## Reality workspace (consolidation)
+Do not load real patient information or clinical credentials into DALI.
 
-Reality → Generate / Explore / Datasets. Start with the default three-patient controlled exercise, or switch to configurable population for manual generation parameters. Advanced JSON is optional. Saved datasets can be named, selected, imported, exported and loaded as a new generation draft. Dataset names are local presentation metadata; original reality IDs and checksums do not change. Utilities contains SQL Viewer and Reference Data. See [Reality consolidation](docs/CONSOLIDATION-REALITY.md).
+## License
 
-## Clinical Workflow workspace
+GNU Affero General Public License v3.0.
 
-Select the active reality, generate a named clinical dataset, then review the chart or inspect structured records. In Datasets, prepare a research ZIP (source reality, clinical JSON, CSV projections, evaluation evidence and checksummed manifest) or a clinical-only ZIP. Import a full research package into a new or existing database without regenerating the source. New documentation and attachments use the shared v2 note renderer; earlier runs remain intact. See [Clinical Workflow consolidation](docs/CONSOLIDATION-CLINICAL-WORKFLOW.md).
+DALI incorporates existing MediLacra functionality. The original imported source and its provenance are preserved in the repository history and documented in the [baseline manifest](docs/baseline-manifest.json).
 
+## Repository
 
-## Experiments workspace
-
-Select a reality and clinical dataset, choose a preset (or configure ordered
-information changes), preview the result and explicitly apply it. Compare uses
-a shared patient selector and clinical chart renderer; research differences are
-separate from the recorded clinical chart. Datasets supports naming and portable
-research ZIP export/restoration, including original reality, clinical baseline,
-attached representation, configuration and evaluation evidence. Clinical-only
-ZIPs exclude the baseline, reality and evaluation evidence.
-
-Checkpoint B.3: owner local regression suite 80 passed at 789302e; targeted
-mutations and lossless repeated restoration demonstrated. See
-[Experiments consolidation and validation](docs/CONSOLIDATION-EXPERIMENTS.md).
+https://github.com/natosit-dev/medilacra_dali
