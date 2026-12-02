@@ -23,7 +23,14 @@ MVP stops at completed FHIR R4 4.0.1 transaction bundles and reproducible datase
 
 ## Checkpoints
 A — DALI-016–020: validated user run 40 tests passed, 45 documentation records, matching source/catalog/documentation hashes. PR #6 merged.
-B — DALI-021–024: attachment, JSON configs, persistence, workbench. Built; local tests and output review pending. See DALI-021-024.md.
+B — DALI-021–024: attachment, JSON configs, persistence, workbench. Built and exercised through consolidation. See DALI-021-024.md.
+
+- B.1 Reality consolidation: PR #8 merged; owner reported 61 passing tests.
+- B.2 Clinical Workflow consolidation: PR #9 merged; v2 documentation output verified by owner.
+- B.3 Experiments consolidation: PR #10 owner-approved closeout; 80 tests passed in 46.37s at 789302e, targeted mutations, package restoration and repeated import demonstrated. See [validation ledger](CONSOLIDATION-EXPERIMENTS.md).
+- B.4 Utilities consolidation: next planning phase. Inventory existing functionality before expanding scope.
+- Horizontal review: after B.4; standardize package conventions across categories before resuming clinical development.
+
 C — DALI-025 pre-onset exposure; DALI-026 criticality/status variation and 3 ICD-10-CM codes; DALI-027 deterministic clinical fixtures; DALI-028 expected data contents (not expected clinical conclusions); DALI-029 scenario integrity and coverage. Proposed ICD-10-CM Z88.0 penicillin allergy status, Z88.6 analgesic allergy status, R11.0 nausea. Verify codes/bindings and generate independent documented assertions (not automatic clinical truth). Retain 14 original bindings plus these 3. No clinical diagnoses beyond these.
 D — DALI-030 reuse inventory MediLacra/PIQITT; DALI-031 direct FHIR serializers; DALI-032 Practitioner/Organization/Location normalization; DALI-033 per-patient transactions; DALI-034 validation and mutation preservation; DALI-035 HAPI R4 import/retrieval. Target Patient, Encounter, AllergyIntolerance, Medication, MedicationRequest, MedicationAdministration, Observation, Condition, DocumentReference, Practitioner, Organization, Location. Validate required terminology and resource-specific constraints at implementation. Serialize attached clinical assertions only; use raw data for patient/encounter context without restoring withheld clinical facts. Explicitly identify mutations incompatible with FHIR requirements instead of silently repairing them. Review after first complete FHIR messages before decisions about subsequent research/application work.
 E — DALI-036 controlled 100-patient configuration; DALI-037 export; DALI-038 separate experimental evidence; DALI-039 population integrity/reproducibility; DALI-040 dataset documentation/handoff. Cohort allocation not finalized. No assessment-engine dependencies.

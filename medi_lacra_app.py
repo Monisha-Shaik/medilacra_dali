@@ -10,7 +10,7 @@ from utils.db import get_db_path
 from workbench import available_runs, entity_frame, select_query
 from workbench_ui import table
 from reality_workbench import reality_page, sidebar_summary
-from documentation.workbench_pages import attachment_page, comparison_page
+from documentation.experiment_workspace import experiment_page, sidebar_experiment
 from documentation.clinical_workspace import clinical_page, sidebar_clinical
 
 
@@ -72,9 +72,7 @@ try:
         elif category == "Clinical Workflow":
             clinical_page(db)
         elif category == "Experiments":
-            view = st.radio("Experiment workspace", ["Attachment Lab", "Record Comparison"],
-                            horizontal=True, key="experiment_view")
-            {"Attachment Lab": attachment_page, "Record Comparison": comparison_page}[view](db)
+            experiment_page(db)
         else:
             view = st.radio("Utilities workspace", ["SQL Viewer", "Reference Data"],
                             horizontal=True, key="utilities_view")
@@ -82,6 +80,7 @@ try:
         with st.sidebar:
             sidebar_summary(db)
             sidebar_clinical(db)
+            sidebar_experiment(db)
 except Exception as exc:
     logging.getLogger("MediLacra").exception("Workbench operation failed")
     st.error(f"Workbench error: {exc}")

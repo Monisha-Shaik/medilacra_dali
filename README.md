@@ -130,7 +130,7 @@ python -m documentation.persist --db output/dali.duckdb import output/dali-docum
 python -m documentation.persist --db output/dali.duckdb list documentation
 ```
 
-Launch Streamlit, choose the same DB, and use Clinical Workflow (Generate / Chart Review / Datasets) and Experiments (Attachment Lab / Record Comparison). Presets target the controlled three-patient exercise. Control preserves all 45 records; missing outcome removes three outcome records and updates their notes. See [DALI-021–024](docs/DALI-021-024.md) for CLI, storage, audit and limitations. Clinical exports exclude evaluation manifests; the local database itself is not a security boundary.
+Launch Streamlit, choose the same DB, and use Clinical Workflow (Generate / Chart Review / Datasets) and Experiments (Configure / Compare / Datasets). Presets target the controlled three-patient exercise. Control preserves all 45 records; missing outcome removes three outcome records and updates their notes. See [DALI-021–024](docs/DALI-021-024.md) for CLI, storage, audit and limitations. Clinical exports exclude evaluation manifests; the local database itself is not a security boundary.
 
 ## Reality workspace (consolidation)
 
@@ -139,3 +139,18 @@ Reality → Generate / Explore / Datasets. Start with the default three-patient 
 ## Clinical Workflow workspace
 
 Select the active reality, generate a named clinical dataset, then review the chart or inspect structured records. In Datasets, prepare a research ZIP (source reality, clinical JSON, CSV projections, evaluation evidence and checksummed manifest) or a clinical-only ZIP. Import a full research package into a new or existing database without regenerating the source. New documentation and attachments use the shared v2 note renderer; earlier runs remain intact. See [Clinical Workflow consolidation](docs/CONSOLIDATION-CLINICAL-WORKFLOW.md).
+
+
+## Experiments workspace
+
+Select a reality and clinical dataset, choose a preset (or configure ordered
+information changes), preview the result and explicitly apply it. Compare uses
+a shared patient selector and clinical chart renderer; research differences are
+separate from the recorded clinical chart. Datasets supports naming and portable
+research ZIP export/restoration, including original reality, clinical baseline,
+attached representation, configuration and evaluation evidence. Clinical-only
+ZIPs exclude the baseline, reality and evaluation evidence.
+
+Checkpoint B.3: owner local regression suite 80 passed at 789302e; targeted
+mutations and lossless repeated restoration demonstrated. See
+[Experiments consolidation and validation](docs/CONSOLIDATION-EXPERIMENTS.md).

@@ -1,4 +1,5 @@
 """Shared two-tab chart review for clinical snapshots."""
+from contextlib import nullcontext
 import pandas as pd
 import streamlit as st
 from .chart import LABELS, chart_history, patient_records, display, coding
@@ -11,22 +12,23 @@ def record_table(rows, fields):
                                    for r in rows]), hide_index=True, use_container_width=True)
 
 
-def chart_review(snapshot, key, context=None):
+def chart_review(snapshot, key, context=None, *, patient=None, history_only=False):
     context = context or {"patients": {}, "encounters": {}}
     patients = sorted({r["patient_id"] for t in LABELS for r in snapshot[t]})
-    if not patients:
+    if not patients and patient is None:
         st.info("No clinical records available.")
         return
     def patient_label(p):
         name = context["patients"].get(p, {}).get("patient_name")
         return f"{name} · {p}" if name else p
-    patient = st.selectbox("Patient", patients, format_func=patient_label, key=key+":patient")
+    if patient is None:
+        patient = st.selectbox("Patient", patients, format_func=patient_label, key=key+":patient")
     dem = context["patients"].get(patient, {})
     st.subheader(patient_label(patient))
     if dem:
         st.caption(f"Date of birth: {display(dem, 'date_of_birth')} · Sex: {display(dem, 'sex')} · Gender: {display(dem, 'gender')}")
         st.caption("Demographic and visit display context only; clinical assertions below come from the selected chart.")
-    history, structured = st.tabs(["Clinical history", "Structured data"])
+    history, structured = (nullcontext(), None) if history_only else st.tabs(["Clinical history", "Structured data"])
     rows = patient_records(snapshot, patient)
     with history:
         allergies, meds, visits, admins = chart_history(snapshot, patient)
@@ -34,13 +36,26 @@ def chart_review(snapshot, key, context=None):
         if not allergies:
             st.info("No allergy labels available in this chart. This does not establish absence of allergy.")
         else:
-            st.dataframe(pd.DataFrame([{
-                "Substance": coding(a, "substance"), "Type": display(a, "asserted_type"),
-                "Clinical status": display(a, "clinical_status"), "Verification": display(a, "verification_status"),
-                "Onset": display(a, "onset_at"), "Recorded": display(a, "recorded_at"),
-                "Reaction history": "; ".join(f"{coding(d, 'manifestation')} ({display(d, 'severity')})"
-                    for d in (a.get("reaction_details") or []) if isinstance(d, dict)) or "Not recorded",
-            } for a in allergies]), hide_index=True, use_container_width=True)
+            if history_only:
+                # Narrow comparison columns: all allergy fields visible without scrolling.
+                for allergy in allergies:
+                    with st.container(border=True):
+                        st.markdown("**"+coding(allergy,"substance")+"**")
+                        for label,key_ in (("Type","asserted_type"),("Clinical status","clinical_status"),
+                                          ("Verification","verification_status"),("Onset","onset_at"),
+                                          ("Recorded","recorded_at")):
+                            st.write(label+": "+display(allergy,key_))
+                        reaction = "; ".join(f"{coding(d,'manifestation')} ({display(d,'severity')})"
+                            for d in (allergy.get("reaction_details") or []) if isinstance(d,dict))
+                        st.write("Reaction history: "+(reaction or "Not recorded"))
+            else:
+                st.dataframe(pd.DataFrame([{
+                    "Substance": coding(a, "substance"), "Type": display(a, "asserted_type"),
+                    "Clinical status": display(a, "clinical_status"), "Verification": display(a, "verification_status"),
+                    "Onset": display(a, "onset_at"), "Recorded": display(a, "recorded_at"),
+                    "Reaction history": "; ".join(f"{coding(d, 'manifestation')} ({display(d, 'severity')})"
+                        for d in (a.get("reaction_details") or []) if isinstance(d, dict)) or "Not recorded",
+                } for a in allergies]), hide_index=True, use_container_width=True)
         st.markdown("**Medication history**")
         if meds:
             st.dataframe(pd.DataFrame(meds), hide_index=True, use_container_width=True)
@@ -86,6 +101,8 @@ def chart_review(snapshot, key, context=None):
                 for note in groups.get("clinical_notes", []):
                     with st.expander(f"Clinical note · recorded {note['recorded_at']}"):
                         st.text(display(note, "text"))
+    if history_only:
+        return
     with structured:
         entity = st.selectbox("Record type", list(LABELS), format_func=LABELS.get, key=key+":entity")
         records = rows[entity]

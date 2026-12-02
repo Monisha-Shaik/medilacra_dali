@@ -134,17 +134,17 @@ def persist_documentation(baseline, evidence, db_path=None):
 def persist_attachment(documentation_run_id, config, db_path=None):
     baseline, _ = export_documentation(documentation_run_id, db_path)
     variant, evidence = attach_documentation(baseline, config)
-    # Validate patient/encounter identity of added records against original reality.
-    _, baseline_evidence = export_documentation(documentation_run_id, db_path)
+    return restore_attachment(documentation_run_id, variant, evidence, db_path)
+
+
+def restore_attachment(documentation_run_id, variant, evidence, db_path=None):
+    """Restore validated stored evidence without replaying a historical renderer."""
+    from documentation.experiment_evidence import validate_attachment_evidence
+    baseline, baseline_evidence = export_documentation(documentation_run_id, db_path)
+    variant, evidence = json.loads(canonical_json(variant)), json.loads(canonical_json(evidence))
     reality = export_snapshot(baseline_evidence["reality_run_id"], _db(db_path))
-    patients = {r["patient_id"] for r in reality["patients"]}
-    encounters = {r["encounter_id"]: r["patient_id"] for r in reality["encounters"]}
-    for table in TABLES:
-        for row in variant[table]:
-            require(row["patient_id"] in patients and
-                    (row["encounter_id"] is None or encounters.get(row["encounter_id"]) == row["patient_id"]),
-                    "Attachment patient/encounter not in source run")
-    return _persist("attachment", variant, evidence, documentation_run_id, db_path, config["case_id"])
+    validate_attachment_evidence(baseline, variant, evidence, reality)
+    return _persist("attachment", variant, evidence, documentation_run_id, db_path, evidence["configuration"]["case_id"])
 
 
 def list_runs(kind, db_path=None):

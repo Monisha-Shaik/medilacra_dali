@@ -33,8 +33,8 @@ def test_workbench_navigation(tmp_path, monkeypatch):
     assert not app.exception and not app.error
     for name, view in (("Reality", "Explore"), ("Reality", "Datasets"),
                        ("Utilities", "SQL Viewer"), ("Utilities", "Reference Data"),
-                       ("Clinical Workflow", "Generate"), ("Experiments", "Attachment Lab"),
-                       ("Experiments", "Record Comparison"), ("Reality", "Generate")):
+                       ("Clinical Workflow", "Generate"), ("Experiments", "Configure"),
+                       ("Experiments", "Compare"), ("Reality", "Generate")):
         category(app, name, view)
 
 
@@ -66,11 +66,18 @@ def test_documentation_attachment_workbench(tmp_path, monkeypatch):
     category(app, "Clinical Workflow", "Generate")
     click(app, "Generate and persist documentation")
     assert any("Persisted documentation run" in s.value for s in app.success)
-    category(app, "Experiments", "Attachment Lab")
-    click(app, "Apply and persist attachment")
+    category(app, "Experiments", "Configure")
+    click(app, "Preview experiment")
+    click(app, "Apply approved experiment")
     assert any("Persisted attachment run" in s.value for s in app.success)
-    category(app, "Experiments", "Record Comparison")
+    category(app, "Experiments", "Compare")
     assert any("Control:" in s.value for s in app.success)
+    assert [t.label for t in app.tabs] == ["Clinical comparison", "Structured differences"]
+    category(app, "Experiments", "Datasets")
+    click(app, "Prepare experiment packages")
+    assert app.session_state["prepared_experiment_packages"][1][:2] == b"PK"
+    click(app, "Load configuration into Configure")
+    assert app.radio(key="experiment_view").value == "Configure"
 
 
 def test_generation_manual_and_json_controls(tmp_path, monkeypatch):
@@ -155,3 +162,64 @@ def test_generation_selects_v2_with_legacy_run_present(tmp_path, monkeypatch):
     assert manifest["generator_version"] == evidence["generator_version"] == "2"
     assert baseline["documentation_run_id"] == new
     assert export_documentation(old["documentation_run_id"], db) == (old, old_ev)
+
+
+def test_experiment_preset_selection_and_preview_guard(tmp_path, monkeypatch):
+    from experiment_registry import experiment_registry
+    from storage_documentation import export_attachment
+
+    app, db = launch(tmp_path, monkeypatch)
+    click(app, "Generate and persist")
+    category(app, "Clinical Workflow", "Generate")
+    click(app, "Generate and persist documentation")
+    category(app, "Experiments", "Configure")
+    assert not any(b.label=="Load configuration" for b in app.button)
+    assert not any(w.label=="Default attachment" for w in app.selectbox)
+
+    def preset(name):
+        next(w for w in app.selectbox if w.label=="Configuration").set_value(name).run()
+        assert not app.exception and not app.error
+
+    preset("Missing outcome")
+    assert next(w for w in app.text_input if w.label=="Experiment name").value.endswith(" · Missing outcome")
+    click(app, "Preview experiment")
+    assert next(m for m in app.metric if m.label=="Experimental records").value=="42"
+    assert next(m for m in app.metric if m.label=="Changed records").value=="6"
+    assert not experiment_registry(db)
+
+    # Switching presets must discard the previous preview, not just change its label.
+    preset("Missing reaction")
+    assert not any(b.label=="Apply approved experiment" for b in app.button)
+    assert next(w for w in app.text_input if w.label=="Experiment name").value.endswith(" · Missing reaction")
+    click(app, "Preview experiment")
+    assert next(m for m in app.metric if m.label=="Experimental records").value=="45"
+    assert next(m for m in app.metric if m.label=="Changed records").value=="4"
+    click(app, "Apply approved experiment")
+    row=experiment_registry(db)[0]
+    assert row["display_name"].endswith(" · Missing reaction")
+    _,ev=export_attachment(row["run_id"],db)
+    assert ev["configuration"]["case_id"]=="missing-reaction"
+    assert ev["configuration"]["operations"][0]["field"]=="reaction_details"
+
+    category(app, "Experiments", "Compare")
+    patient=next(w for w in app.selectbox if w.label=="Patient")
+    assert patient.options[0].endswith("4 changed records")
+    assert any("Reaction history: Not recorded" in m.value for m in app.markdown)
+
+    category(app, "Experiments", "Configure")
+    preset("Control")
+    next(w for w in app.checkbox if w.label=="Edit raw JSON instead of using the operation editor").check().run()
+    import json
+    raw=next(w for w in app.text_area if w.label=="Attachment configuration JSON")
+    cfg=json.loads(raw.value)
+    cfg["default_attachment"]="exclude"
+    raw.set_value(json.dumps(cfg)).run()
+    click(app, "Preview experiment")
+    assert next(m for m in app.metric if m.label=="Experimental records").value=="0"
+    assert next(b for b in app.button if b.label=="Apply approved experiment").disabled
+    next(w for w in app.checkbox if w.label=="I intend to save an empty clinical dataset").check().run()
+    click(app, "Apply approved experiment")
+    row=experiment_registry(db)[0]
+    _,ev=export_attachment(row["run_id"],db)
+    assert ev["configuration"]["case_id"]=="custom"
+    assert row["record_count"]==0
