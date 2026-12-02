@@ -1,7 +1,7 @@
 # Checkpoint B.3 — Experiments consolidation
 
 Date: 2026-12-01. Base: 40f173a1d63c8dbec3690299ff5a53a41a30388d.
-Branch: consolidation/experiments. Implementation: Radiant Control; owner approval required before merge.
+Branch: consolidation/experiments. Implementation: Radiant Control. Status: validated within the bounded checkpoint scope; owner approved closeout.
 
 ## Architecture
 
@@ -68,10 +68,9 @@ changes for the controlled 3-patient population; apply, compare, rename, export,
 restore into a new local database; change source and check active selection.
 Check manual editing/reordering and zero-match rejection.
 
-Runtime verification pending. The authoring environment could read/write the
-GitHub repository through its connector but could not resolve github.com for a
-local clone, so the regression suite and UI have not been executed there.
-Do not treat committed tests as passing test evidence.
+At initial implementation, runtime verification was pending because the authoring
+environment could not clone the repository. Owner runtime evidence is recorded
+in the final validation section below.
 
 
 ## UX revision — 2026-12-01
@@ -90,4 +89,64 @@ differences. No engine, package, schema, or fixture changes in this revision.
 
 Additional regression tests cover immediate preset selection, invalidation,
 automatic names, missing-reaction and missing-outcome counts, and the
-zero-record approval guard. Runtime execution remains pending owner validation.
+zero-record approval guard. Owner runtime validation is recorded below.
+
+
+## Final validation and closeout — 2026-12-01
+
+Owner-approved closure of PR #10. Tested source: `789302e82d79ab9b8bcce5d0a983c0f2e3c07782`.
+Owner terminal output (WSL2, dali environment; clean git status):
+
+    git status --short
+    git rev-parse --short HEAD
+    python -m pytest -xq
+    789302e
+    ................................................................................ [100%]
+    80 passed in 46.37s
+
+Runtime evidence from owner UI screenshots and supplied research archives:
+
+| Experiment | Baseline | Attached | Changed | Observed behavior |
+| --- | ---: | ---: | ---: | --- |
+| Complete exclusion (original unintended control configuration) | 45 | 0 | 45 | Default exclusion, zero explicit operations |
+| Missing reaction | 45 | 45 | 4 | One omitted allergy field, three synchronized notes |
+| Conflicting code | 45 | 45 | 4 | One replaced coding field, three synchronized notes |
+| Missing outcome | 45 | 42 | 6 | Three omitted outcomes, three synchronized notes |
+
+RC independently reopened all six supplied archives at closeout, verified the
+19 manifest-listed payload sizes and SHA-256 hashes in each, and reconstructed
+record differences from baseline and attached JSON: all matched stored evidence.
+
+### Portable experiment round trip
+
+Original export, first restoration re-export, and repeated-import re-export of
+Missing outcome preserve all 19 payloads byte-for-byte. The only difference in
+the extracted manifest is exported_at. The ZIP archive bytes themselves differ.
+
+- Reality: dca2c455-d735-47a8-a40f-b003a391c22b
+- Documentation: e6fafc30-941d-5e89-9591-99ad6a514625
+- Experiment: b1aeec27-aa6f-5d46-b2d9-bd2a511a8d7c
+- Original ZIP SHA-256: ba1306f329dfde361a5d9766211294fa73287aabd48a811d09852666b02eb91f
+- First restoration ZIP SHA-256: 504284eebad4c532fa6b9b710ee879a4340faae46c35de1ab85196e5effe7bb2
+- Repeated import ZIP SHA-256: 1e79ae4435bf00f60966ee36a88ffc63410ebce527e79f8135273454c428ce9f
+
+Owner SQL Viewer screenshot after repeated import into
+/tmp/dali_b3_restore_test.duckdb:
+
+    Reality             1
+    Clinical            1
+    Experiment          1
+    Evidence manifests  2
+
+This corroborates the automated restoration/idempotency tests. The revised
+comparison UI and selected preset names were observed in owner screenshots.
+No claim of exhaustive manual testing of every preset or every possible
+operation sequence. Local-name preservation on reimport is covered by automated
+tests; a separate manual rename/reimport test was not supplied. Historical
+renderer compatibility is tested with simulated historical evidence, not an
+actual old release archive. The bounded limitations above remain.
+
+Closeout is documentation-only after the tested revision; no runtime changes.
+Next: discuss B.4 Utilities consolidation, then horizontal application review
+(including common package conventions and narrow encounter tables) before
+Checkpoint C. No FHIR or clinical feature work authorized by this closure.
