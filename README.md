@@ -1,5 +1,7 @@
 # MediLacra DALI
 
+"I don't do drugs. I am drugs." *Salvador Dali*
+
 **Drug Allergy Labeling Investigations**
 
 An open-source research workbench for investigating the relationship between clinical reality, clinical documentation, information quality, and clinical inference.
