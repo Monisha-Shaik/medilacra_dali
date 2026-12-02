@@ -62,7 +62,12 @@ def sql_page(db):
         else:
             st.info("No tables or views found in this database.")
     with right:
-        examples=example_queries(catalog,active_ids(db))
+        try:
+            ids=active_ids(db)
+        except Exception as exc:
+            st.warning("Active dataset context unavailable: "+str(exc))
+            ids={}
+        examples=example_queries(catalog,ids)
         choices={r["label"]:r for r in examples if not r["unavailable"]}
         if choices:
             label=st.selectbox("Example query",list(choices),key=prefix+":example")

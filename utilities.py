@@ -265,7 +265,7 @@ def runtime_information(db):
     root=Path(__file__).resolve().parent
     def git(*args):
         try:
-            return subprocess.check_output(["git",*args],cwd=root,text=True,
+            return subprocess.check_output(["git","--no-optional-locks",*args],cwd=root,text=True,
                 stderr=subprocess.DEVNULL,timeout=3).strip()
         except (OSError,subprocess.SubprocessError):
             return None
