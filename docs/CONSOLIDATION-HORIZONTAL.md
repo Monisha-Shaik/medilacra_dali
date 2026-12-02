@@ -1,5 +1,5 @@
 # B.5 — Bounded horizontal maintenance
-Date: 2026-12-02. Base: 4f0cb1fedf5136c773698c73dbae4b431b290ce6. Implementation: Radiant Control. Status: review and runtime acceptance pending.
+Date: 2026-12-02. Base: 4f0cb1fedf5136c773698c73dbae4b431b290ce6. Implementation: Radiant Control. Status: automated acceptance passed; targeted manual checks and owner merge pending.
 
 The intent is to close consolidation, not introduce a generic framework. Red Star's static architecture review found no architectural showstopper. Preserve reality, documentation, attachment and research evidence boundaries.
 
@@ -28,4 +28,24 @@ The intent is to close consolidation, not introduce a generic framework. Red Sta
 ## Acceptance
 Review diff, then in a clean environment install using constraints and run pip check and pytest -xq. Check workflow status. Exercise experiment export/import (same controls and format), verify a research and clinical-only package, verify lineage, download each report twice without reverifying, confirm same timestamp in filename and JSON. Verify again and check new timestamp; malformed package should yield a timestamped failed report. Runtime observed_at and filename should agree for a given observation. Review no unexpected database writes and repeat B.3 restoration as desired. No new clinical features.
 
-Authoring runtime acceptance not yet performed. Do not claim CI or clean-install success until observed. Next Checkpoint C (DALI-025–029), after owner approval.
+## Automated acceptance — 2026-12-02
+
+Tested implementation: `9532225eaa0643710a244135c52f61e1c9f61470`.
+
+Owner local execution on the B.5 branch in the existing dali Conda environment:
+- Constrained installation: declared requirements already satisfied.
+- pip check: no broken requirements found.
+- pytest -xq: **92 passed in 77.41s (0:01:17)**.
+
+Independent GitHub Actions evidence at the same implementation revision:
+- [Regression run 46930774348](https://github.com/natosit-dev/medilacra_dali/actions/runs/46930774348): success.
+- [Regression run 46928178447](https://github.com/natosit-dev/medilacra_dali/actions/runs/46928178447): success.
+
+Both pytest jobs report success for checkout, setup-python, Python version, constrained installation, pip check, pip freeze and pytest. This establishes successful independent runner installation and regression execution; exact CI test counts and transitive package versions were not extracted from logs. Constraints are not a complete lockfile.
+
+### Remaining acceptance
+
+Manual repeat-download timestamp stability, failed-report timestamp behavior, runtime filename correspondence and experiment package export/import UI smoke checks have not been reported for B.5. Automated regression is passing, but do not represent the unperformed manual checks as completed. No known new blocker; owner may explicitly accept the remaining scope or perform the targeted checks. This closeout update is documentation-only; it does not change the tested implementation. PR #14 remains for owner review and merge.
+
+Next: Checkpoint C (DALI-025–029), then D (FHIR). No clinical scope expansion authorized by this record.
+
