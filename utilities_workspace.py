@@ -9,9 +9,10 @@ from clinical_context import active_clinical
 from experiment_context import active_experiment
 from reality_workbench import active_reality
 from workbench import select_query
-from workbench_ui import table
+from workbench_ui import table, json_bytes
 from utilities import (database_catalog, table_query, example_queries, reference_entities,
-                       terminology_catalog, filter_terminology)
+                       terminology_catalog, filter_terminology, lineage_inventory, database_counts,
+                       verify_lineage, inspect_archive, runtime_information)
 
 
 def reconcile_utility_database(db):
@@ -143,7 +144,147 @@ def reference_page(db):
                      **{k:v for k,v in catalog.items() if k!="entries"}})
 
 
+def report_download(report,name,key):
+    st.download_button("Download verification report (JSON)",json_bytes(report),
+                       file_name=name,mime="application/json",key=key)
+
+
+def lineage_page(db):
+    st.subheader("Database and lineage")
+    st.caption("Read-only inventory. Verify one dataset and its ancestors, not the entire database.")
+    st.caption(db)
+    counts=database_counts(db)
+    for col,(label,count) in zip(st.columns(4),counts.items()):
+        col.metric(label,count)
+    rows=lineage_inventory(db)
+    if not rows:
+        st.info("No persisted DALI datasets.")
+        return
+    by_id={(r["kind"],r["run_id"]):r for r in rows}
+    names={k:r["name"] for k,r in by_id.items()}
+    parent_kind={"reality":None,"clinical":"reality","experiment":"clinical"}
+    ordered=[]
+    def visit(row,depth):
+        key=(row["kind"],row["run_id"])
+        if key in {(x["kind"],x["run_id"]) for x in ordered}:
+            return
+        ordered.append({**row,"depth":depth})
+        next_kind={"reality":"clinical","clinical":"experiment","experiment":None}[row["kind"]]
+        for child in rows:
+            if child["kind"]==next_kind and child["source_run_id"]==row["run_id"]:
+                visit(child,depth+1)
+    for row in rows:
+        if row["kind"]=="reality":
+            visit(row,0)
+    for row in rows:
+        visit(row,0)
+    for row in ordered:
+        parent=parent_kind[row["kind"]]
+        source=row["source_run_id"]
+        detail=(f'{row["patient_count"]} patients' if row["kind"]=="reality" else f'{row["record_count"]} records')
+        if row["kind"]=="experiment":
+            detail+=f' · {row["changed_count"]} changes'
+        st.write("　"*row["depth"]+("↳ " if row["depth"] else "")+
+                 f'{row["kind"].capitalize()} · {row["name"]} · {detail} · {row["run_id"][:8]}')
+        if parent and (parent,source) not in by_id:
+            st.warning("Missing upstream dataset for "+row["run_id"])
+    ids=active_ids(db)
+    active=next(((k,ids[k]) for k in ("experiment","clinical","reality") if (k,ids[k]) in by_id),None)
+    options=list(by_id)
+    chosen=st.selectbox("Dataset to verify",options,index=options.index(active) if active in options else 0,
+                        format_func=lambda k:f'{k[0].capitalize()} · {names[k]} · {k[1][:8]}',key="utility_lineage:"+db)
+    scope=(db,*chosen)
+    if st.button("Verify selected lineage",type="primary",key="utility_verify:"+db):
+        try:
+            report=verify_lineage(db,*chosen)
+        except Exception as exc:
+            report={"schema_version":1,"status":"failed","selected":{"kind":chosen[0],"run_id":chosen[1]},"error":str(exc)}
+        st.session_state["utility_lineage_report"]=(scope,report)
+    saved=st.session_state.get("utility_lineage_report")
+    if saved and saved[0]!=scope:
+        st.session_state.pop("utility_lineage_report",None)
+        saved=None
+    if saved:
+        report=saved[1]
+        if report["status"]=="verified":
+            st.success("Selected lineage verified.")
+            for check in report["checks"]:
+                st.write("Verified: "+check["check"])
+            st.caption(report["limitations"])
+        else:
+            st.error(report["error"])
+        with st.expander("Verification report"):
+            st.json(report)
+        report_download(report,"dali-lineage-verification.json","utility_lineage_download:"+db)
+
+
+def package_page():
+    from hashlib import sha256
+    from documentation.packages import MAX_BYTES
+    st.subheader("Package Inspector")
+    st.caption("Verify a research or clinical-only ZIP without importing it. No database is required.")
+    archive=st.file_uploader("DALI package ZIP",type=["zip"],key="utility_package")
+    if archive is None:
+        st.session_state.pop("utility_package_report",None)
+        return
+    if archive.size>MAX_BYTES:
+        st.session_state.pop("utility_package_report",None)
+        st.error("Package exceeds 128 MiB compressed limit")
+        return
+    data=archive.getvalue()
+    identity=sha256(data).hexdigest()
+    if st.button("Verify package",type="primary",key="utility_package_verify"):
+        try:
+            report=inspect_archive(data)
+        except Exception as exc:
+            report={"schema_version":1,"status":"failed","archive_sha256":identity,
+                    "archive_bytes":len(data),"error":str(exc)}
+        st.session_state["utility_package_report"]=(identity,report)
+    saved=st.session_state.get("utility_package_report")
+    if saved and saved[0]!=identity:
+        st.session_state.pop("utility_package_report",None)
+        saved=None
+    if saved:
+        report=saved[1]
+        if report["status"]=="verified":
+            st.success("Package integrity verified.")
+            st.caption(report["package_type"]+" · "+str(len(report["manifest"]["files"]))+" payload files")
+            for check in report["checks"]:
+                st.write(check["check"]+": "+check["status"])
+            st.caption(report["limitations"])
+            with st.expander("Manifest and file inventory"):
+                st.json(report["manifest"])
+        else:
+            st.error(report["error"])
+        report_download(report,"dali-package-verification.json","utility_package_download")
+
+
+def diagnostics_page(db):
+    st.subheader("Runtime information")
+    st.caption("Running module versions and Git revision on disk are separate observations.")
+    info=runtime_information(db)
+    st.json(info)
+    st.caption("Review local paths before sharing this report. No environment variables or logs are included.")
+    st.download_button("Download runtime report (JSON)",json_bytes(info),
+                       file_name="dali-runtime.json",mime="application/json",key="utility_runtime_download")
+
+
+def inspection_page(db):
+    st.header("Inspection")
+    lineage,package,runtime=st.tabs(["Database and lineage","Package Inspector","Runtime information"])
+    with lineage:
+        # Keep package inspection available even when the database is damaged.
+        try:
+            lineage_page(db)
+        except Exception as exc:
+            st.error("Database inspection failed: "+str(exc))
+    with package:
+        package_page()
+    with runtime:
+        diagnostics_page(db)
+
+
 def utilities_page(db):
     st.header("Utilities")
-    view=st.radio("Utilities workspace",["SQL Viewer","Reference Data"],horizontal=True,key="utilities_view")
-    {"SQL Viewer":sql_page,"Reference Data":reference_page}[view](db)
+    view=st.radio("Utilities workspace",["SQL Viewer","Reference Data","Inspection"],horizontal=True,key="utilities_view")
+    {"SQL Viewer":sql_page,"Reference Data":reference_page,"Inspection":inspection_page}[view](db)
