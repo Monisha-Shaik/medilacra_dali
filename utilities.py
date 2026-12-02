@@ -56,3 +56,40 @@ def example_queries(catalog, active):
             row["sql"]=row["sql"].replace("{{run_id}}","'"+value+"'")
         results.append(row)
     return results
+
+
+def reference_entities(db, reality_id=None):
+    """Historical reference definitions come from the immutable source snapshot."""
+    from hl7_demo.medication_reference import load_medications, load_allergens, load_reactions
+    from storage_dali import export_snapshot
+    from documentation.generators import digest
+    loaders={"medications":load_medications,"allergens":load_allergens,"reactions":load_reactions}
+    if reality_id is None:
+        entities={name:list(loader().values()) for name,loader in loaders.items()}
+    else:
+        raw=export_snapshot(reality_id,db)
+        entities={name:raw[name] for name in loaders}
+    return {"source":"stored reality" if reality_id else "current local files",
+            "reality_run_id":reality_id,"catalog_sha256":digest(entities),"entities":entities}
+
+
+def terminology_catalog(db, clinical_id=None):
+    from documentation.terminology import Terminology
+    from documentation.generators import digest
+    from storage_documentation import export_documentation
+    if clinical_id is None:
+        catalog=Terminology().catalog
+    else:
+        _,evidence=export_documentation(clinical_id,db)
+        catalog=evidence["terminology_catalog"]
+        if digest(catalog)!=evidence["terminology_sha256"]:
+            raise ValueError("Stored terminology checksum mismatch")
+    return {"source":"stored clinical evidence" if clinical_id else "current local files",
+            "documentation_run_id":clinical_id,"catalog_sha256":digest(catalog),"catalog":catalog}
+
+
+def filter_terminology(entries, system=None, role=None, search=""):
+    term=search.strip().casefold()
+    return [row for row in entries if (not system or row["system"]==system)
+            and (not role or row["role"]==role)
+            and (not term or any(term in str(v).casefold() for v in row.values()))]

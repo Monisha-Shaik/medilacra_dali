@@ -3,14 +3,15 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from dataset_registry import dataset_registry, dataset_name
+from dataset_registry import dataset_registry, dataset_label
+from clinical_registry import clinical_registry, clinical_label
 from clinical_context import active_clinical
 from experiment_context import active_experiment
 from reality_workbench import active_reality
-from workbench import select_query, entity_frame
+from workbench import select_query
 from workbench_ui import table
-from hl7_demo.medication_reference import load_medications, load_allergens, load_reactions
-from utilities import database_catalog, table_query, example_queries
+from utilities import (database_catalog, table_query, example_queries, reference_entities,
+                       terminology_catalog, filter_terminology)
 
 
 def reconcile_utility_database(db):
@@ -94,14 +95,52 @@ def sql_page(db):
 
 def reference_page(db):
     st.header("Reference Data")
-    rows=dataset_registry(db)
-    options=[None]+[r["run_id"] for r in rows]
-    names={r["run_id"]:dataset_name(r)+" · "+r["run_id"][:8] for r in rows}
-    run=st.selectbox("Catalog version",options,format_func=lambda x:names.get(x,"Current local reference files"))
-    for name,loader in (("medications",load_medications),("allergens",load_allergens),("reactions",load_reactions)):
-        st.subheader(name.capitalize())
-        frame=entity_frame(db,run,name) if run else pd.DataFrame(list(loader().values()))
-        table(frame,name,"ref_"+name)
+    st.caption("Synthetic reference entities and documentation terminology are separate catalogs.")
+    ids=active_ids(db)
+    prefix="utility_ref:"+db+":"+str(ids["reality"])+":"+str(ids["clinical"])
+    entities,bindings=st.tabs(["Synthetic reference entities","Terminology bindings"])
+    with entities:
+        rows=dataset_registry(db)
+        names={r["run_id"]:dataset_label(r) for r in rows}
+        options=[None]+list(names)
+        run=st.selectbox("Reference catalog source",options,
+            index=options.index(ids["reality"]) if ids["reality"] in options else 0,
+            format_func=lambda x:names.get(x,"Current local reference files"),
+            key=prefix+":reality")
+        report=reference_entities(db,run)
+        st.caption("Source: "+report["source"])
+        for name,records in report["entities"].items():
+            st.subheader(name.capitalize())
+            table(pd.DataFrame(records),name,prefix+":csv:"+name)
+        with st.expander("Catalog provenance"):
+            st.json({k:v for k,v in report.items() if k!="entities"})
+    with bindings:
+        rows=clinical_registry(db)
+        names={r["run_id"]:clinical_label(r) for r in rows}
+        options=[None]+list(names)
+        run=st.selectbox("Terminology catalog source",options,
+            index=options.index(ids["clinical"]) if ids["clinical"] in options else 0,
+            format_func=lambda x:names.get(x,"Current local reference files"),
+            key=prefix+":clinical")
+        report=terminology_catalog(db,run)
+        catalog=report["catalog"]
+        entries=catalog["entries"]
+        st.caption(f'{report["source"]} · catalog v{catalog.get("catalog_version","unknown")} · {len(entries)} bindings')
+        releases=catalog.get("release_versions",{})
+        if not releases or any(v is None for v in releases.values()):
+            st.warning("One or more terminology release versions are unpinned. These are local bindings, not an authoritative terminology distribution.")
+        systems=sorted({r["system"] for r in entries})
+        roles=sorted({r["role"] for r in entries})
+        a,b=st.columns(2)
+        key=prefix+":term:"+str(run)
+        system=a.selectbox("Coding system",[None]+systems,format_func=lambda v:v or "All",key=key+":system")
+        role=b.selectbox("Role",[None]+roles,format_func=lambda v:v or "All",key=key+":role")
+        search=st.text_input("Search bindings",key=key+":search")
+        filtered=filter_terminology(entries,system,role,search)
+        table(pd.DataFrame(filtered),"terminology-bindings",key+":csv")
+        with st.expander("Catalog provenance"):
+            st.json({**{k:v for k,v in report.items() if k!="catalog"},
+                     **{k:v for k,v in catalog.items() if k!="entries"}})
 
 
 def utilities_page(db):
