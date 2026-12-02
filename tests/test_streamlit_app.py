@@ -33,6 +33,7 @@ def test_workbench_navigation(tmp_path, monkeypatch):
     assert not app.exception and not app.error
     for name, view in (("Reality", "Explore"), ("Reality", "Datasets"),
                        ("Utilities", "SQL Viewer"), ("Utilities", "Reference Data"),
+                       ("Utilities", "Inspection"),
                        ("Clinical Workflow", "Generate"), ("Experiments", "Configure"),
                        ("Experiments", "Compare"), ("Reality", "Generate")):
         category(app, name, view)
@@ -223,3 +224,52 @@ def test_experiment_preset_selection_and_preview_guard(tmp_path, monkeypatch):
     _,ev=export_attachment(row["run_id"],db)
     assert ev["configuration"]["case_id"]=="custom"
     assert row["record_count"]==0
+
+
+def test_utilities_sql_examples_and_database_switch(tmp_path, monkeypatch):
+    app, db = launch(tmp_path, monkeypatch)
+    click(app, "Generate and persist")
+    rid=dataset_registry(db)[0]["run_id"]
+    category(app, "Utilities", "SQL Viewer")
+    example=next(w for w in app.selectbox if w.label=="Example query")
+    assert "Dataset inventory" not in example.options
+    example.set_value("Patient inventory").run()
+    click(app, "Load example query")
+    sql=next(w for w in app.text_area if w.label=="SQL")
+    assert rid in sql.value and "WHERE run_id" in sql.value
+    click(app, "Run query")
+    assert len(app.session_state["last_query"][3])==3
+    next(w for w in app.text_area if w.label=="SQL").set_value("SELECT 99 AS custom").run()
+    click(app, "Run query")
+    assert int(app.session_state["last_query"][3].iloc[0,0])==99
+    category(app, "Utilities", "Reference Data")
+    assert [t.label for t in app.tabs]==["Synthetic reference entities","Terminology bindings"]
+    category(app, "Utilities", "Inspection")
+    click(app, "Verify selected lineage")
+    assert any("Selected lineage verified" in s.value for s in app.success)
+    assert app.session_state["utility_lineage_report"][1]["status"]=="verified"
+    next(w for w in app.text_input if w.label=="DuckDB path").set_value(str(tmp_path/"absent.duckdb")).run()
+    assert not app.exception and not app.error
+    assert "last_query" not in app.session_state
+    assert "utility_lineage_report" not in app.session_state
+    assert not (tmp_path/"absent.duckdb").exists()
+
+
+def test_utilities_complete_lineage(tmp_path, monkeypatch):
+    app, db=launch(tmp_path,monkeypatch)
+    click(app,"Generate and persist")
+    category(app,"Clinical Workflow","Generate")
+    click(app,"Generate and persist documentation")
+    category(app,"Experiments","Configure")
+    click(app,"Preview experiment")
+    click(app,"Apply approved experiment")
+    category(app,"Utilities","Inspection")
+    click(app,"Verify selected lineage")
+    report=app.session_state["utility_lineage_report"][1]
+    assert [r["kind"] for r in report["lineage"]]==["reality","clinical","experiment"]
+    assert len(report["checks"])==3
+    category(app,"Utilities","SQL Viewer")
+    next(w for w in app.selectbox if w.label=="Example query").set_value("Dataset inventory").run()
+    click(app,"Load example query")
+    click(app,"Run query")
+    assert list(app.session_state["last_query"][3]["runs"])==[1,1,1,2]
