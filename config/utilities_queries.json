@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "queries": [
+    {
+      "id": "inventory",
+      "label": "Dataset inventory",
+      "description": "Counts runs and evidence manifests across the entire database.",
+      "requires": [
+        "dali_reality.generation_runs",
+        "dali_documentation.runs",
+        "dali_experiment.runs",
+        "dali_evidence.manifests"
+      ],
+      "sql": "SELECT 'Reality' AS dataset, COUNT(*) AS runs FROM dali_reality.generation_runs\nUNION ALL SELECT 'Clinical', COUNT(*) FROM dali_documentation.runs\nUNION ALL SELECT 'Experiment', COUNT(*) FROM dali_experiment.runs\nUNION ALL SELECT 'Evidence manifests', COUNT(*) FROM dali_evidence.manifests;"
+    },
+    {
+      "id": "patients",
+      "label": "Patient inventory",
+      "description": "Patient identities and demographics in the active reality.",
+      "requires": [
+        "dali_reality.patients"
+      ],
+      "scope": "reality",
+      "sql": "SELECT patient_id, patient_name, date_of_birth, sex, gender\nFROM dali_reality.patients\nWHERE run_id = {{run_id}}\nORDER BY patient_id;"
+    },
+    {
+      "id": "exposure",
+      "label": "Longitudinal exposure history",
+      "description": "Underlying research-only exposures and outcomes in the active reality.",
+      "requires": [
+        "dali_reality.exposure_history"
+      ],
+      "scope": "reality",
+      "sql": "SELECT * FROM dali_reality.exposure_history\nWHERE run_id = {{run_id}}\nORDER BY patient_id, administered_at;"
+    },
+    {
+      "id": "outcomes",
+      "label": "Outcome distribution",
+      "description": "Underlying outcome counts in the active reality.",
+      "requires": [
+        "dali_reality.medication_outcomes"
+      ],
+      "scope": "reality",
+      "sql": "SELECT outcome_type, COUNT(*) AS outcomes\nFROM dali_reality.medication_outcomes\nWHERE run_id = {{run_id}}\nGROUP BY outcome_type ORDER BY outcome_type;"
+    },
+    {
+      "id": "clinical",
+      "label": "Clinical record inventory",
+      "description": "Recorded assertions in the active clinical dataset.",
+      "requires": [
+        "dali_documentation.records"
+      ],
+      "scope": "clinical",
+      "sql": "SELECT entity, COUNT(*) AS records FROM dali_documentation.records\nWHERE run_id = {{run_id}}\nGROUP BY entity ORDER BY entity;"
+    },
+    {
+      "id": "experiment",
+      "label": "Experimental record inventory",
+      "description": "Attached assertions in the active experiment.",
+      "requires": [
+        "dali_experiment.records"
+      ],
+      "scope": "experiment",
+      "sql": "SELECT entity, COUNT(*) AS records FROM dali_experiment.records\nWHERE run_id = {{run_id}}\nGROUP BY entity ORDER BY entity;"
+    },
+    {
+      "id": "lineage",
+      "label": "Dataset lineage",
+      "description": "All reality, documentation and attachment relationships, including unbranched sources.",
+      "requires": [
+        "dali_reality.generation_runs",
+        "dali_documentation.runs",
+        "dali_experiment.runs"
+      ],
+      "sql": "SELECT r.run_id AS reality_id, d.run_id AS clinical_id, a.run_id AS experiment_id,\n       d.source_run_id AS clinical_source, a.source_run_id AS experiment_source\nFROM dali_reality.generation_runs r\nLEFT JOIN dali_documentation.runs d ON d.source_run_id = r.run_id\nLEFT JOIN dali_experiment.runs a ON a.source_run_id = d.run_id\nORDER BY reality_id, clinical_id, experiment_id;"
+    },
+    {
+      "id": "evidence",
+      "label": "Evidence inventory",
+      "description": "Research-only manifest identities; no clinical assessment.",
+      "requires": [
+        "dali_evidence.manifests"
+      ],
+      "sql": "SELECT kind, run_id FROM dali_evidence.manifests ORDER BY kind, run_id;"
+    }
+  ]
+}
