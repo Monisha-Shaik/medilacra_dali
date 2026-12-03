@@ -37,13 +37,24 @@ def render(groups):
     for a in groups["recorded_allergies"]:
         details = "; ".join(f"{coding(d, 'manifestation')} ({value(d, 'severity')})"
                             for d in (a.get("reaction_details") or []) if isinstance(d, dict))
+        if "recorded_conditions" in groups:
+            details = (str(a["reaction_uncertainty"]) if a.get("reaction_uncertainty") else details)
+            criticality = f"; criticality {value(a, 'criticality')}"
+        else:
+            criticality = ""
         adverse.append(f"Label: {coding(a, 'substance')}; type {value(a, 'asserted_type')}; "
-                       f"status {value(a, 'clinical_status')}; verification {value(a, 'verification_status')}; "
+                       f"status {value(a, 'clinical_status')}; verification {value(a, 'verification_status')}{criticality}; "
                        f"onset {value(a, 'onset_at')}; resolution {value(a, 'resolved_at')}; "
                        f"reaction history {details or 'not recorded'}.")
-    return "\n".join(["Medication history", *(med or ["No medication orders or administrations available in this note."]),
-                      "", "Allergies and adverse reactions",
-                      *(adverse or ["No allergy or adverse reaction documentation available in this note."])])
+    lines = ["Medication history", *(med or ["No medication orders or administrations available in this note."]),
+             "", "Allergies and adverse reactions",
+             *(adverse or ["No allergy or adverse reaction documentation available in this note."])]
+    if "recorded_conditions" in groups:
+        conditions = [f"Condition: {coding(c, 'condition')}; status {value(c, 'clinical_status')}; "
+                      f"verification {value(c, 'verification_status')}; source {value(c, 'information_source')}."
+                      for c in groups["recorded_conditions"]]
+        lines.extend(["", "Recorded conditions", *(conditions or ["No condition assertions available in this note."])])
+    return "\n".join(lines)
 
 
 def render_note(orders, administrations, reactions, outcomes, allergies):

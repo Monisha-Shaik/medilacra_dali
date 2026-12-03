@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "catalog_version": "0.3.0",
+  "reviewed_on": "2026-12-03",
+  "status": "extended_baseline_partially_pinned",
+  "scope": "DALI documentation baseline only; not an implementation-guide value set.",
+  "release_versions": {
+    "loinc": null,
+    "rxnorm": null,
+    "snomed_ct": null,
+    "ucum": null,
+    "icd10cm": "FY2026 (October 2025), CMS v43.0 code listings"
+  },
+  "entries": [
+    {
+      "local_id": "progress_note",
+      "system": "http://loinc.org",
+      "code": "11506-3",
+      "display": "Progress Note",
+      "role": "document",
+      "source": "https://loinc.org/11506-3"
+    },
+    {
+      "local_id": "allergy_list",
+      "system": "http://loinc.org",
+      "code": "48765-2",
+      "display": "Allergies and adverse reactions Document",
+      "role": "section",
+      "source": "https://loinc.org/48765-2"
+    },
+    {
+      "local_id": "medication_history",
+      "system": "http://loinc.org",
+      "code": "10160-0",
+      "display": "History of Medication use Narrative",
+      "role": "section",
+      "source": "https://loinc.org/10160-0"
+    },
+    {
+      "local_id": "ING-001",
+      "allergen_id": "ALG-001",
+      "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+      "code": "723",
+      "display": "Amoxicillin",
+      "role": "ingredient",
+      "source": "https://www.hl7.org/fhir/us/core/STU2/ValueSet-us-core-substance-rxnorm.html"
+    },
+    {
+      "local_id": "ING-002",
+      "allergen_id": "ALG-002",
+      "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+      "code": "5640",
+      "display": "Ibuprofen",
+      "role": "ingredient",
+      "source": "https://www.hl7.org/fhir/us/core/STU2/ValueSet-us-core-substance-rxnorm.html"
+    },
+    {
+      "local_id": "ING-003",
+      "allergen_id": "ALG-003",
+      "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+      "code": "161",
+      "display": "Acetaminophen",
+      "role": "ingredient",
+      "source": "https://www.hl7.org/fhir/us/core/STU2/ValueSet-us-core-substance-rxnorm.html"
+    },
+    {
+      "local_id": "MED-001",
+      "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+      "code": "308191",
+      "display": "amoxicillin 500 MG Oral Capsule",
+      "role": "clinical_drug",
+      "source": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=039d2677-b04f-436c-e063-6294a90ac519"
+    },
+    {
+      "local_id": "MED-002",
+      "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+      "code": "310965",
+      "display": "ibuprofen 200 MG Oral Tablet",
+      "role": "clinical_drug",
+      "source": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=216e5600-56b4-44b0-88b7-69adfb245802"
+    },
+    {
+      "local_id": "MED-003",
+      "system": "http://www.nlm.nih.gov/research/umls/rxnorm",
+      "code": "313782",
+      "display": "acetaminophen 325 MG Oral Tablet",
+      "role": "clinical_drug",
+      "source": "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1f4ac0e6-e986-4c22-8248-0691d64e1a30"
+    },
+    {
+      "local_id": "RXN-001",
+      "system": "http://snomed.info/sct",
+      "code": "126485001",
+      "display": "Urticaria",
+      "role": "manifestation",
+      "source": "https://www.hl7.org/fhir/uv/ips/ValueSet-allergy-reaction-snomed-ct-ips-free-set.ttl.html"
+    },
+    {
+      "local_id": "RXN-002",
+      "system": "http://snomed.info/sct",
+      "code": "41291007",
+      "display": "Angioedema",
+      "role": "manifestation",
+      "source": "https://www.hl7.org/fhir/uv/ips/ValueSet-allergy-reaction-snomed-ct-ips-free-set.ttl.html"
+    },
+    {
+      "local_id": "RXN-003",
+      "system": "http://snomed.info/sct",
+      "code": "4386001",
+      "display": "Bronchospasm",
+      "role": "manifestation",
+      "source": "https://www.hl7.org/fhir/uv/ips/ValueSet-allergy-reaction-snomed-ct-ips-free-set.ttl.html"
+    },
+    {
+      "local_id": "RXN-004",
+      "system": "http://snomed.info/sct",
+      "code": "422587007",
+      "display": "Nausea",
+      "role": "manifestation",
+      "source": "https://www.hl7.org/fhir/uv/ips/ValueSet-allergy-reaction-snomed-ct-ips-free-set.ttl.html"
+    },
+    {
+      "local_id": "mg",
+      "system": "http://unitsofmeasure.org",
+      "code": "mg",
+      "display": "milligram",
+      "role": "dose_unit",
+      "source": "https://ucum.org/ucum"
+    },
+    {
+      "local_id": "Z88.0",
+      "system": "http://hl7.org/fhir/sid/icd-10-cm",
+      "code": "Z88.0",
+      "display": "Allergy status to penicillin",
+      "role": "condition",
+      "source": "https://www.cms.gov/icd10m/FY2026-fr-v43-fullcode-cms/fullcode_cms/P1018.html"
+    },
+    {
+      "local_id": "Z88.6",
+      "system": "http://hl7.org/fhir/sid/icd-10-cm",
+      "code": "Z88.6",
+      "display": "Allergy status to analgesic agent",
+      "role": "condition",
+      "source": "https://www.cms.gov/icd10m/FY2026-fr-v43-fullcode-cms/fullcode_cms/P1018.html"
+    },
+    {
+      "local_id": "R11.0",
+      "system": "http://hl7.org/fhir/sid/icd-10-cm",
+      "code": "R11.0",
+      "display": "Nausea",
+      "role": "condition",
+      "source": "https://www.cms.gov/icd10m/FY2026-fr-v43-fullcode-cms/fullcode_cms/P0540.html"
+    }
+  ]
+}

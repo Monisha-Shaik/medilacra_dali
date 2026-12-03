@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "id": "R01",
+      "fixture": "R01",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "low",
+          "verification_status": "confirmed",
+          "clinical_status": "active"
+        }
+      ],
+      "conditions": [
+        {
+          "visit": 0,
+          "code": "Z88.0",
+          "clinical_status": "active",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "fixture": "R02",
+      "allergies": [],
+      "conditions": [
+        {
+          "visit": 0,
+          "code": "R11.0",
+          "clinical_status": "resolved",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "fixture": "R03",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "unable-to-assess",
+          "verification_status": "unconfirmed",
+          "clinical_status": "active"
+        }
+      ],
+      "conditions": [
+        {
+          "visit": 0,
+          "code": "Z88.0",
+          "clinical_status": "active",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "fixture": "R04",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "low",
+          "verification_status": "confirmed",
+          "clinical_status": "active"
+        }
+      ],
+      "conditions": [
+        {
+          "visit": 1,
+          "code": "Z88.0",
+          "clinical_status": "active",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "fixture": "R05",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "unable-to-assess",
+          "verification_status": "unconfirmed",
+          "clinical_status": "active"
+        }
+      ],
+      "conditions": [
+        {
+          "visit": 0,
+          "code": "Z88.0",
+          "clinical_status": "active",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "fixture": "R06",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "high",
+          "verification_status": "confirmed",
+          "clinical_status": "active"
+        }
+      ],
+      "conditions": [
+        {
+          "visit": 0,
+          "code": "Z88.0",
+          "clinical_status": "active",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "fixture": "R07",
+      "allergies": [],
+      "conditions": []
+    },
+    {
+      "id": "R08",
+      "fixture": "R08",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "high",
+          "verification_status": "confirmed",
+          "clinical_status": "active"
+        },
+        {
+          "allergen_id": "ALG-002",
+          "criticality": "low",
+          "verification_status": "unconfirmed",
+          "clinical_status": "active"
+        }
+      ],
+      "conditions": [
+        {
+          "visit": 0,
+          "code": "Z88.0",
+          "clinical_status": "active",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        },
+        {
+          "visit": 1,
+          "code": "Z88.6",
+          "clinical_status": "active",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        }
+      ]
+    },
+    {
+      "id": "R01-unknown",
+      "fixture": "R01",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "unable-to-assess",
+          "verification_status": "unconfirmed",
+          "clinical_status": "active",
+          "reaction_uncertainty": "Patient reports that the original reaction is unknown.",
+          "information_source": "patient_report"
+        }
+      ],
+      "conditions": []
+    },
+    {
+      "id": "R01-inactive",
+      "fixture": "R01",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "low",
+          "verification_status": "unconfirmed",
+          "clinical_status": "inactive"
+        }
+      ],
+      "conditions": []
+    },
+    {
+      "id": "R01-resolved",
+      "fixture": "R01",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "low",
+          "verification_status": "unconfirmed",
+          "clinical_status": "resolved"
+        }
+      ],
+      "conditions": []
+    },
+    {
+      "id": "R01-intolerance",
+      "fixture": "R01",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "low",
+          "verification_status": "unconfirmed",
+          "clinical_status": "active",
+          "asserted_type": "intolerance"
+        }
+      ],
+      "conditions": []
+    }
+  ]
+}
