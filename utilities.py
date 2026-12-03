@@ -95,7 +95,7 @@ def terminology_catalog(db, clinical_id=None, *, version='2'):
         from documentation.extended import CATALOG
         if version not in ('2', '3'):
             raise ValueError('Unsupported terminology catalog version')
-        catalog=Terminology(CATALOG if version == '3' else None).catalog
+        catalog=(Terminology(CATALOG) if version == '3' else Terminology()).catalog
     else:
         _,evidence=export_documentation(clinical_id,db)
         catalog=evidence["terminology_catalog"]

@@ -23,3 +23,6 @@ python -m documentation.persist --db /tmp/dali-c1.duckdb generate 96e9b7e6-33b8-
 In Clinical Workflow select existing R04 reality, v3 and profile R04; verify old v2 still selectable; v3 adds one Z88.0 condition to the 14-record v2 baseline. Earliest note lacks future label/condition. R06: severe bronchospasm/high criticality; R08: same moderate severity but independent high/low criticality and two coded conditions; R02: R11.0 without allergy label. R01 alternate unknown status profile; verify independent reaction remains visible. Experiment omit condition, verify notes synchronize and label survives. Export research and clinical-only, restore research to scratch DB, inspect old v2 archive as well. CI and owner manual acceptance pending; no claim of clinical correctness.
 
 Next C.3: explicit scenario configs and independent expected contents; C.4 integrated validation.
+
+## Regression correction — 2026-12-03
+Owner local regression at 342c190 stopped at test_catalog_provenance: 109 passed, 1 failed. The default v2 terminology inspector accidentally passed an explicit None to Terminology, breaking the existing zero-argument test substitute. Restore Terminology() for v2 and pass the explicit catalog only for v3. Existing test unchanged. Full regression required on corrected head.
