@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.07",
+  "description": "Reaction recoverable elsewhere",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "reaction_details",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

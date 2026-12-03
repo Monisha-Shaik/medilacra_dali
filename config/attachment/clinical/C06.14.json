@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.14",
+  "description": "Reaction severity missing",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "reaction_details.0.severity",
+      "selector": {},
+      "expected_matches": 1
+    },
+    {
+      "operation": "omit_field",
+      "entity": "recorded_reactions",
+      "field": "severity",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

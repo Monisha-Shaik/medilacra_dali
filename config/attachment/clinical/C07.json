@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "case_id": "C07",
+  "description": "Unverified allergy",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "replace_field",
+      "entity": "recorded_allergies",
+      "field": "verification_status",
+      "value": "unconfirmed",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

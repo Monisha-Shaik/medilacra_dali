@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.05",
+  "description": "Malformed RxNorm identifier",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "replace_field",
+      "entity": "recorded_allergies",
+      "field": "substance.code",
+      "value": "not-an-rxnorm-code",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

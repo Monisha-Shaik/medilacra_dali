@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "case_id": "C01",
+  "description": "Genuine drug allergy",
+  "default_attachment": "include",
+  "operations": []
+}

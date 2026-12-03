@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "case_id": "C11",
+  "description": "Prescription without administration",
+  "default_attachment": "include",
+  "operations": []
+}

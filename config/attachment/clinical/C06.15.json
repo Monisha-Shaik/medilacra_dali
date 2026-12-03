@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.15",
+  "description": "Criticality missing",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "criticality",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

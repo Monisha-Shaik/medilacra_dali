@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.13",
+  "description": "Clinical status missing",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "clinical_status",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

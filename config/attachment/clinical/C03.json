@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "case_id": "C03",
+  "description": "Subsequent exposure without reaction",
+  "default_attachment": "include",
+  "operations": []
+}
