@@ -87,12 +87,15 @@ def reference_entities(db, reality_id=None):
             "reality_run_id":reality_id,"catalog_sha256":digest(entities),"entities":entities}
 
 
-def terminology_catalog(db, clinical_id=None):
+def terminology_catalog(db, clinical_id=None, *, version='2'):
     from documentation.terminology import Terminology
     from documentation.generators import digest
     from storage_documentation import export_documentation
     if clinical_id is None:
-        catalog=Terminology().catalog
+        from documentation.extended import CATALOG
+        if version not in ('2', '3'):
+            raise ValueError('Unsupported terminology catalog version')
+        catalog=Terminology(CATALOG if version == '3' else None).catalog
     else:
         _,evidence=export_documentation(clinical_id,db)
         catalog=evidence["terminology_catalog"]

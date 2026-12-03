@@ -38,7 +38,8 @@ def render(groups):
         details = "; ".join(f"{coding(d, 'manifestation')} ({value(d, 'severity')})"
                             for d in (a.get("reaction_details") or []) if isinstance(d, dict))
         if "recorded_conditions" in groups:
-            details = (str(a["reaction_uncertainty"]) if a.get("reaction_uncertainty") else details)
+            if a.get("reaction_uncertainty"):
+                details = "; ".join(x for x in (details, str(a["reaction_uncertainty"])) if x)
             criticality = f"; criticality {value(a, 'criticality')}"
         else:
             criticality = ""

@@ -20,6 +20,8 @@ def main(argv=None):
     imp.add_argument("evidence", type=Path)
     gen = cmds.add_parser("generate")
     gen.add_argument("reality_run_id")
+    gen.add_argument("--version", choices=["2", "3"], default="2")
+    gen.add_argument("--profile", help="Explicit v3 assertion profile ID")
     att = cmds.add_parser("attach")
     att.add_argument("documentation_run_id")
     att.add_argument("configuration", type=Path)
@@ -34,7 +36,7 @@ def main(argv=None):
     if a.command == "import":
         result = persist_documentation(read(a.baseline), read(a.evidence), a.db)
     elif a.command == "generate":
-        baseline, evidence = generate_documentation(export_snapshot(a.reality_run_id, a.db))
+        baseline, evidence = generate_documentation(export_snapshot(a.reality_run_id, a.db), version=a.version, profile=a.profile)
         result = persist_documentation(baseline, evidence, a.db)
         result["generator_version"] = evidence["generator_version"]
     elif a.command == "attach":
