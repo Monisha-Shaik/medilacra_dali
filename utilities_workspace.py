@@ -12,7 +12,7 @@ from workbench import select_query
 from workbench_ui import table, json_bytes
 from utilities import (database_catalog, table_query, example_queries, reference_entities,
                        terminology_catalog, filter_terminology, lineage_inventory, database_counts,
-                       verify_lineage, inspect_archive, runtime_information)
+                       verify_lineage, inspect_archive, runtime_information, utc_timestamp, report_filename)
 
 
 def reconcile_utility_database(db):
@@ -151,7 +151,7 @@ def reference_page(db):
 
 def report_download(report,name,key):
     st.download_button("Download verification report (JSON)",json_bytes(report),
-                       file_name=name,mime="application/json",key=key)
+                       file_name=report_filename(name, report["verified_at"]),mime="application/json",key=key)
 
 
 def lineage_page(db):
@@ -203,7 +203,7 @@ def lineage_page(db):
         try:
             report=verify_lineage(db,*chosen)
         except Exception as exc:
-            report={"schema_version":1,"status":"failed","selected":{"kind":chosen[0],"run_id":chosen[1]},"error":str(exc)}
+            report={"schema_version":1,"verified_at":utc_timestamp(),"status":"failed","selected":{"kind":chosen[0],"run_id":chosen[1]},"error":str(exc)}
         st.session_state["utility_lineage_report"]=(scope,report)
     saved=st.session_state.get("utility_lineage_report")
     if saved and saved[0]!=scope:
@@ -220,7 +220,7 @@ def lineage_page(db):
             st.error(report["error"])
         with st.expander("Verification report"):
             st.json(report)
-        report_download(report,"dali-lineage-verification.json","utility_lineage_download:"+db)
+        report_download(report,"dali-lineage-verification","utility_lineage_download:"+db)
 
 
 def package_page():
@@ -242,7 +242,7 @@ def package_page():
         try:
             report=inspect_archive(data)
         except Exception as exc:
-            report={"schema_version":1,"status":"failed","archive_sha256":identity,
+            report={"schema_version":1,"verified_at":utc_timestamp(),"status":"failed","archive_sha256":identity,
                     "archive_bytes":len(data),"error":str(exc)}
         st.session_state["utility_package_report"]=(identity,report)
     saved=st.session_state.get("utility_package_report")
@@ -261,7 +261,7 @@ def package_page():
                 st.json(report["manifest"])
         else:
             st.error(report["error"])
-        report_download(report,"dali-package-verification.json","utility_package_download")
+        report_download(report,"dali-package-verification","utility_package_download")
 
 
 def diagnostics_page(db):
@@ -271,7 +271,7 @@ def diagnostics_page(db):
     st.json(info)
     st.caption("Review local paths before sharing this report. No environment variables or logs are included.")
     st.download_button("Download runtime report (JSON)",json_bytes(info),
-                       file_name="dali-runtime.json",mime="application/json",key="utility_runtime_download")
+                       file_name=report_filename("dali-runtime", info["observed_at"]),mime="application/json",key="utility_runtime_download")
 
 
 def inspection_page(db):

@@ -1,0 +1,8 @@
+# DALI direct dependencies observed passing on 2026-12-02 at b2263c7.
+# Python 3.13.18; not a transitive lockfile.
+Faker==40.63.0
+pandas==3.1.1
+duckdb==2.0.1
+PyYAML==6.0.4
+pytest==9.2.0
+streamlit==1.67.0

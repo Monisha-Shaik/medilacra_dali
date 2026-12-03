@@ -1,10 +1,24 @@
 """Read-only inspection helpers; no Streamlit dependency."""
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from utils.db import reader
 
 QUERY_FILE = Path(__file__).resolve().parent / "config/utilities_queries.json"
+
+
+def utc_timestamp():
+    """UTC observation time; independent of canonical clinical artifacts."""
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+
+def report_filename(stem, timestamp):
+    """Derive a stable filename from the report's own observation time."""
+    value = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    if value.tzinfo is None:
+        raise ValueError("Report timestamp must be timezone-aware")
+    return stem + "-" + value.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + ".json"
 
 
 def quote_identifier(value):
@@ -210,10 +224,10 @@ def verify_lineage(db, kind, run_id):
             variant,evidence=export_attachment(rid,db)
             require(evidence["documentation_run_id"]==row["source_run_id"],"Experiment source link mismatch")
             validate_attachment_evidence(baseline,variant,evidence,raw)
-            checks.append({"check":"Experiment snapshot, mutation differences, audit and record projections","status":"verified"})
-    return {"schema_version":1,"status":"verified","scope":"selected dataset and ancestors only",
+            checks.append({"check":"Experiment snapshot, stored mutation evidence consistency and record projections","status":"verified"})
+    return {"schema_version":1,"verified_at":utc_timestamp(),"status":"verified","scope":"selected dataset and ancestors only",
             "selected":{"kind":kind,"run_id":run_id},"lineage":chain,"checks":checks,
-            "limitations":"Stored integrity, not clinical validity, authenticity or verification of derived SQL view definitions."}
+            "limitations":"Stored integrity and audit consistency, not independent execution replay, clinical validity, authenticity or verification of derived SQL view definitions."}
 
 
 def inspect_archive(data):
@@ -248,12 +262,12 @@ def inspect_archive(data):
         {"check":"Recorded snapshot identity, counts and references","status":"verified"},
         {"check":"Source reality and documentation lineage","status":"verified" if research else "not applicable"},
         {"check":"CSV projections","status":"verified" if research else "not applicable"},
-        {"check":"Experimental differences and mutation audit","status":"verified" if experimental else "not applicable"},
+        {"check":"Stored mutation evidence internally consistent","status":"verified" if experimental else "not applicable"},
     ]
-    return {"schema_version":1,"status":"verified","package_type":kind,
+    return {"schema_version":1,"verified_at":utc_timestamp(),"status":"verified","package_type":kind,
             "archive_sha256":sha256(data).hexdigest(),"archive_bytes":len(data),
             "checks":checks,"manifest":manifest,
-            "limitations":"Integrity against supplied evidence, not authorship, authenticity or clinical validity."}
+            "limitations":"Integrity against supplied evidence, not independent execution replay, authorship, authenticity or clinical validity."}
 
 
 def runtime_information(db):
@@ -278,7 +292,7 @@ def runtime_information(db):
         except PackageNotFoundError:
             versions[name]=None
     path=Path(db).expanduser().resolve()
-    return {"schema_version":1,"python_version":sys.version.split()[0],"python_executable":sys.executable,
+    return {"schema_version":1,"observed_at":utc_timestamp(),"python_version":sys.version.split()[0],"python_executable":sys.executable,
             "installed_packages":versions,"repository_revision_on_disk":revision,
             "working_tree_dirty":bool(status) if status is not None else None,
             "running_documentation_generator":{"version":generators.GENERATOR_VERSION,"module":generators.__file__},

@@ -2,7 +2,7 @@
 
 Date: 2026-12-01. Base: 9726db7a9357f79311d504a07c3e82a6112febf0.
 Branch: consolidation/utilities. Implementation: Radiant Control.
-Owner authorized the proposed build; local acceptance and merge remain pending.
+Merged in PR #11 at b2263c79859a4b9ceeec71e93d5b77ceb5d99a49. Owner local regression and bounded manual acceptance evidence recorded below.
 
 Utilities observes the other three categories without generating, mutating or
 restoring clinical datasets. The new Streamlit module is presentation only.
@@ -72,7 +72,8 @@ is represented as unknown.
     conda activate dali
     cd ~/code/medilacra_dali
     git fetch origin
-    git switch --track origin/consolidation/utilities
+    git switch main
+    git pull --ff-only
     python -m pytest -xq
     python -m streamlit run medi_lacra_app.py --server.address 127.0.0.1 --server.port 8502
 
@@ -88,3 +89,19 @@ Authoring runtime limitation: the available container cannot resolve GitHub
 and lacks DuckDB and Streamlit, so the committed tests have not been run
 here. Report exact owner test output at closeout. No claim of runtime success
 from committed tests alone. Next horizontal review, then Checkpoint C.
+
+## Owner acceptance — 2026-12-02
+
+Automated run on clean main at `b2263c79859a4b9ceeec71e93d5b77ceb5d99a49`: Python 3.13.18, DuckDB 2.0.1, Streamlit 1.67.0, pandas 3.1.1, Faker 40.63.0, pytest 9.2.0, PyYAML 6.0.4. pip check: no broken requirements. Owner terminal: **91 passed in 67.46s**. The environment also contained an editable FHIR Engine installation; clean independent installation remains a separate B.5 check.
+
+Manual run: runtime report shows clean on-disk revision `4f0cb1fedf5136c773698c73dbae4b431b290ce6`, generator and attachment engine v2, same Python/DuckDB/Streamlit/pandas versions, restored B.3 database. Owner screenshots and terminal results:
+
+- SQL inventory 1 reality / 1 clinical / 1 experiment / 2 evidence manifests; patient inventory 3; discovered medication outcome columns; edited query returned 3 allergic, 3 nonallergic, 3 no-reaction outcomes.
+- CREATE TABLE rejected with single-SELECT error. No independent post-rejection table inventory supplied.
+- Historical reference entities and catalog provenance displayed; historical terminology catalog v0.2.0 shows 14 bindings and unpinned release warning. Manual filter and source-switch behavior not shown; covered in regression tests.
+- Selected experiment lineage verified: 3 checks, 45 baseline records, 42 attached records, 6 changes. Clinical-only and research package inspection succeeded. Research: 19 payloads, 6 verified checks. Clinical-only: 2 payloads, 3 verified checks, 3 not applicable.
+- Runtime diagnostics matched reported environment; nonexistent database remained absent after inspection.
+
+Supplied four JSON reports were cross-checked. Clinical-only ZIP independently reopened: 5323 bytes, SHA-256 ec97063001ffb06cce86640aef1ac7342d7af3b1ca91f165ce3ce80cc8cb52c1; embedded manifest matches report; both payload sizes and hashes match; record counts and canonical attachment hash match. Clinical payload hash bf9f22662f9e70f2f536411e46d3a87787dbf58df7c4c5584cdfd72a21ce32ea matches the research report's inventory. Research archive itself was not supplied for this review; reported hash 1e79ae4435bf00f60966ee36a88ffc63410ebce527e79f8135273454c428ce9f matches the B.3 repeated-import export. Lineage identifiers and snapshot hashes correspond to the research manifest. No claim of independent historical execution replay.
+
+Bounded B.4 acceptance recommended and recorded; no clinical validity claim. Reports contain local paths; no raw user environment dumps, local database or clinical archive committed. Timestamp request carried into B.5.
