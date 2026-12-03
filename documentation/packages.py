@@ -12,8 +12,8 @@ from dataset_registry import dataset_registry, dataset_name, save_dataset_name
 from clinical_registry import clinical_registry, clinical_name, save_clinical_name
 from storage_dali import canonical_json, validate_snapshot, persist_snapshot, export_snapshot
 from storage_documentation import validate_baseline, persist_documentation, export_documentation
-from .attachment import MODELS, index_records, validate_references, require
-from .generators import TABLES, digest
+from .attachment import models_for, index_records, validate_references, require
+from .generators import TABLES, EXTENDED_TABLES, snapshot_tables, digest
 
 MAX_BYTES = 128 * 1024 * 1024
 CLINICAL_PATH = "clinical/documentation.json"
@@ -41,9 +41,9 @@ def json_bytes(value):
     return (canonical_json(value) + "\n").encode("utf-8")
 
 
-def csv_bytes(table, rows):
+def csv_bytes(table, rows, schema=1):
     stream = io.StringIO(newline="")
-    writer = csv.DictWriter(stream, fieldnames=[f.name for f in fields(MODELS[table])],
+    writer = csv.DictWriter(stream, fieldnames=[f.name for f in fields(models_for(schema)[table])],
                             lineterminator="\n")
     writer.writeheader()
     for row in rows:
@@ -66,8 +66,12 @@ def _validate_lineage(reality, baseline, evidence):
     validate_snapshot(reality)
     validate_baseline(baseline, evidence, reality)
     version = evidence["generator_version"]
-    require(version in ("1", "2"), "Unsupported documentation generator version")
-    run = str(uuid5(NAMESPACE_URL, f"dali-doc:{version}:{digest(reality)}:{evidence['terminology_sha256']}"))
+    require(version in ("1", "2", "3"), "Unsupported documentation generator version")
+    if version == "3":
+        from .extended import extended_identity
+        run = extended_identity(digest(reality), evidence["terminology_sha256"], evidence["assertion_profile_sha256"])
+    else:
+        run = str(uuid5(NAMESPACE_URL, f"dali-doc:{version}:{digest(reality)}:{evidence['terminology_sha256']}"))
     require(run == baseline["documentation_run_id"], "Documentation identity does not match lineage")
 
 
@@ -91,16 +95,16 @@ def create_package(baseline, name, *, reality=None, evidence=None, reality_name=
     roles = {CLINICAL_PATH: "clinical", README: "instructions"}
     manifest = {"schema_version": 1, "package_type": "research" if research else "clinical-only",
                 "clinical_name": _name(name), "documentation_run_id": baseline["documentation_run_id"],
-                "documentation_sha256": digest(baseline), "record_counts": {t: len(baseline[t]) for t in TABLES},
+                "documentation_sha256": digest(baseline), "record_counts": {t: len(baseline[t]) for t in snapshot_tables(baseline)},
                 "exported_at": datetime.now(timezone.utc).isoformat()}
     if research:
         _validate_lineage(reality, baseline, evidence)
         manifest.update(_research_metadata(reality, baseline, evidence, reality_name or ""))
         payloads[REALITY_PATH], payloads[EVIDENCE_PATH] = json_bytes(reality), json_bytes(evidence)
         roles.update({REALITY_PATH: "research-only-reality", EVIDENCE_PATH: "evaluation-only"})
-        for table in TABLES:
+        for table in snapshot_tables(baseline):
             path = f"tables/{table}.csv"
-            payloads[path] = csv_bytes(table, baseline[table])
+            payloads[path] = csv_bytes(table, baseline[table], baseline['schema_version'])
             roles[path] = "clinical-projection"
     manifest["files"] = inventory(payloads, roles)
     payloads[MANIFEST] = json_bytes(manifest)
@@ -129,7 +133,7 @@ def inspect_package(data):
     """
     require(len(data) <= MAX_BYTES, "Package exceeds 128 MiB compressed limit")
     allowed = {README, MANIFEST, CLINICAL_PATH, REALITY_PATH, EVIDENCE_PATH,
-               *(f"tables/{t}.csv" for t in TABLES)}
+               *(f"tables/{t}.csv" for t in EXTENDED_TABLES)}
     with ZipFile(io.BytesIO(data)) as archive:
         entries = archive.infolist()
         paths = [e.filename for e in entries]
@@ -140,10 +144,13 @@ def inspect_package(data):
         require(manifest["schema_version"] == 1 and manifest["package_type"] in ("research", "clinical-only"),
                 "Unsupported package format")
         research = manifest["package_type"] == "research"
+        table_names = manifest["record_counts"]
+        require(set(table_names) in (set(TABLES), set(EXTENDED_TABLES)), "Unsupported record inventory")
+        tables = EXTENDED_TABLES if "recorded_conditions" in table_names else TABLES
         roles = {README: "instructions", CLINICAL_PATH: "clinical"}
         if research:
             roles.update({REALITY_PATH: "research-only-reality", EVIDENCE_PATH: "evaluation-only",
-                          **{f"tables/{t}.csv": "clinical-projection" for t in TABLES}})
+                          **{f"tables/{t}.csv": "clinical-projection" for t in tables}})
         require(set(paths) == set(roles) | {MANIFEST}, "Package file set mismatch")
         payloads = {path: archive.read(path) for path in roles}
         require(manifest["files"] == inventory(payloads, roles), "Package file inventory or checksum mismatch")
@@ -152,7 +159,7 @@ def inspect_package(data):
     _name(manifest["clinical_name"])
     require(manifest["documentation_run_id"] == baseline["documentation_run_id"]
             and manifest["documentation_sha256"] == digest(baseline)
-            and manifest["record_counts"] == {t: len(baseline[t]) for t in TABLES},
+            and manifest["record_counts"] == {t: len(baseline[t]) for t in snapshot_tables(baseline)},
             "Clinical manifest identity, checksum or count mismatch")
     common = {"schema_version", "package_type", "clinical_name", "documentation_run_id",
               "documentation_sha256", "record_counts", "exported_at", "files"}
@@ -167,8 +174,8 @@ def inspect_package(data):
     require(set(manifest) == common | set(expected) and all(manifest[k] == v for k,v in expected.items()),
             "Research manifest lineage mismatch")
     require(payloads[README] == RESEARCH_README.encode("utf-8"), "Unexpected package instructions")
-    for t in TABLES:
-        require(payloads[f"tables/{t}.csv"] == csv_bytes(t, baseline[t]), "CSV projection mismatch")
+    for t in snapshot_tables(baseline):
+        require(payloads[f"tables/{t}.csv"] == csv_bytes(t, baseline[t], baseline['schema_version']), "CSV projection mismatch")
     return manifest, baseline, reality, evidence
 
 

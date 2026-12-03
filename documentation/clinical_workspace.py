@@ -31,7 +31,14 @@ def choose_clinical(db, reality, purpose):
 
 def generate_page(db, reality, row):
     st.subheader("Generate clinical records")
-    st.caption(f"Complete baseline profile · running generator v{generators.GENERATOR_VERSION} · deterministic documentation, not a clinical workflow simulator.")
+    from .extended import profile_options
+    raw = export_snapshot(reality, db)
+    options = profile_options(raw)
+    version = st.radio("Documentation generator", ["2", "3"],
+                       index=1 if len(options) > 1 else 0, horizontal=True,
+                       format_func=lambda v: f"v{v}", key=f"doc_version:{db}:{reality}")
+    profile = st.selectbox("Assertion profile", options, key=f"doc_profile:{db}:{reality}") if version == "3" else None
+    st.caption("Deterministic documentation, not a clinical workflow simulator. v3 profiles are explicit synthetic assertions; unconfigured adds no condition assertions.")
     name = st.text_input("Clinical dataset name", value=(dataset_name(row)[:109] + " · Clinical"),
                          max_chars=120, key=f"clinical_name:{db}:{reality}")
     with st.expander("What's being generated?"):
@@ -40,7 +47,7 @@ def generate_page(db, reality, row):
                  "or patient reports, bounded exposure outcomes and one note per encounter. "
                  "No automatic allergy removal. No mutation of reality.")
     if st.button("Generate and persist documentation", type="primary"):
-        baseline, evidence = generators.generate_documentation(export_snapshot(reality, db))
+        baseline, evidence = generators.generate_documentation(raw, version=version, profile=profile)
         result = persist_documentation(baseline, evidence, db)
         st.success(f"Persisted documentation run {result['run_id']} · generator v{evidence['generator_version']} "
                    f"({'created' if result['imported'] else 'existing identical run'})")
@@ -52,7 +59,7 @@ def generate_page(db, reality, row):
                 st.warning(f"Clinical records saved, but name could not be saved: {exc}. Retry in Datasets.")
         st.session_state["clinical_generation_receipt"] = (db, reality, result["run_id"], evidence["generator_version"])
         st.dataframe(pd.DataFrame([{"Record type": LABELS[t], "Count": len(baseline[t])}
-                                   for t in LABELS]), hide_index=True)
+                                   for t in LABELS if t in baseline]), hide_index=True)
     selected = active_clinical(db, reality)
     if selected:
         active = next(r for r in clinical_registry(db, reality) if r["run_id"] == selected)

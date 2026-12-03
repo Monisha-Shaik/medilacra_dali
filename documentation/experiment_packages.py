@@ -11,7 +11,7 @@ from storage_documentation import (export_documentation, export_attachment,
                                    persist_documentation, restore_attachment)
 from .attachment import index_records, validate_references, require
 from .experiment_evidence import validate_attachment_evidence
-from .generators import TABLES, digest
+from .generators import TABLES, EXTENDED_TABLES, snapshot_tables, digest
 from .packages import (MAX_BYTES, README, MANIFEST, REALITY_PATH, EVIDENCE_PATH,
                        RESEARCH_README, CLINICAL_README, json_bytes, csv_bytes, inventory,
                        _name, _read_json, _validate_lineage, _research_metadata)
@@ -22,14 +22,14 @@ CONFIG = "configuration/attachment.json"
 MUTATION = "evaluation/mutation-evidence.json"
 
 
-def roles_for(research):
+def roles_for(research, tables=TABLES):
     roles = {README:"instructions", ATTACHED:"clinical"}
     if research:
         roles.update({REALITY_PATH:"research-only-reality", BASELINE:"source-clinical",
                       CONFIG:"experimental-configuration", EVIDENCE_PATH:"evaluation-only",
                       MUTATION:"evaluation-only",
                       **{f"tables/{group}/{t}.csv":"clinical-projection"
-                         for group in ("baseline","attached") for t in TABLES}})
+                         for group in ("baseline","attached") for t in tables}})
     return roles
 
 
@@ -43,7 +43,7 @@ def create_experiment_package(variant, name, *, baseline=None, reality=None, doc
                 README:(RESEARCH_README if research else CLINICAL_README).encode("utf-8")}
     manifest = {"schema_version":1,"package_type":"experiment-research" if research else "experiment-clinical-only",
                 "experiment_name":_name(name),"attachment_run_id":variant["attachment_run_id"],
-                "attachment_sha256":digest(variant),"record_counts":{t:len(variant[t]) for t in TABLES},
+                "attachment_sha256":digest(variant),"record_counts":{t:len(variant[t]) for t in snapshot_tables(variant)},
                 "exported_at":datetime.now(timezone.utc).isoformat()}
     if research:
         _validate_lineage(reality,baseline,documentation_evidence)
@@ -57,9 +57,9 @@ def create_experiment_package(variant, name, *, baseline=None, reality=None, doc
                          (MUTATION,mutation_evidence),(CONFIG,mutation_evidence["configuration"])):
             payloads[path]=json_bytes(obj)
         for group,snapshot in (("baseline",baseline),("attached",variant)):
-            for t in TABLES:
-                payloads[f"tables/{group}/{t}.csv"]=csv_bytes(t,snapshot[t])
-    manifest["files"]=inventory(payloads,roles_for(research))
+            for t in snapshot_tables(snapshot):
+                payloads[f"tables/{group}/{t}.csv"]=csv_bytes(t,snapshot[t],snapshot['schema_version'])
+    manifest["files"]=inventory(payloads,roles_for(research, snapshot_tables(variant)))
     payloads[MANIFEST]=json_bytes(manifest)
     require(sum(map(len,payloads.values()))<=MAX_BYTES,"Package exceeds 128 MiB uncompressed limit")
     out=io.BytesIO()
@@ -76,13 +76,16 @@ def inspect_experiment_package(data):
         entries=archive.infolist()
         paths=[e.filename for e in entries]
         require(len(paths)==len(set(paths)) and MANIFEST in paths and
-                set(paths)<=set(roles_for(True))|{MANIFEST},"Unexpected or duplicate package paths")
+                set(paths)<=set(roles_for(True, EXTENDED_TABLES))|{MANIFEST},"Unexpected or duplicate package paths")
         require(sum(e.file_size for e in entries)<=MAX_BYTES,"Package exceeds 128 MiB uncompressed limit")
         manifest=_read_json(archive.read(MANIFEST))
         require(manifest["schema_version"]==1 and manifest["package_type"] in
                 ("experiment-research","experiment-clinical-only"),"Unsupported experiment package")
         research=manifest["package_type"]=="experiment-research"
-        roles=roles_for(research)
+        table_names = manifest["record_counts"]
+        require(set(table_names) in (set(TABLES), set(EXTENDED_TABLES)), "Unsupported record inventory")
+        tables = EXTENDED_TABLES if "recorded_conditions" in table_names else TABLES
+        roles=roles_for(research, tables)
         require(set(paths)==set(roles)|{MANIFEST},"Package file set mismatch")
         payloads={p:archive.read(p) for p in roles}
         require(manifest["files"]==inventory(payloads,roles),"Package file inventory or checksum mismatch")
@@ -92,7 +95,7 @@ def inspect_experiment_package(data):
     datetime.fromisoformat(manifest["exported_at"])
     require(manifest["attachment_run_id"]==variant["attachment_run_id"] and
             manifest["attachment_sha256"]==digest(variant) and
-            manifest["record_counts"]=={t:len(variant[t]) for t in TABLES},
+            manifest["record_counts"]=={t:len(variant[t]) for t in snapshot_tables(variant)},
             "Attachment manifest identity, checksum or count mismatch")
     common={"schema_version","package_type","experiment_name","attachment_run_id","attachment_sha256",
             "record_counts","exported_at","files"}
@@ -112,8 +115,8 @@ def inspect_experiment_package(data):
     require(set(manifest)==common|set(expected) and all(manifest[k]==v for k,v in expected.items()),
             "Experiment manifest lineage mismatch")
     for group,snapshot in (("baseline",baseline),("attached",variant)):
-        for t in TABLES:
-            require(payloads[f"tables/{group}/{t}.csv"]==csv_bytes(t,snapshot[t]),"CSV projection mismatch")
+        for t in snapshot_tables(snapshot):
+            require(payloads[f"tables/{group}/{t}.csv"]==csv_bytes(t,snapshot[t],snapshot['schema_version']),"CSV projection mismatch")
     return manifest,variant,baseline,reality,doc,mutation
 
 
