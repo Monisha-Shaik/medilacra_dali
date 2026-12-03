@@ -9,6 +9,7 @@ import streamlit as st
 from dataset_registry import dataset_registry, dataset_name, dataset_label, save_dataset_name
 from reality_settings import default_draft, draft_from_snapshot, validate_draft, population_preview
 from hl7_demo.inspect_reality import generate
+from hl7_demo.controlled_reality import fixture_options, generate_fixture
 from hl7_demo.medication_reference import load_allergens
 from storage_dali import persist_snapshot, export_snapshot
 from storage_documentation import list_runs as documentation_runs
@@ -75,6 +76,19 @@ def load_draft(db, draft):
 def generate_page(db):
     st.subheader("Generate reality")
     st.caption("Create a synthetic population. Configuration is not clinical prevalence or treatment guidance.")
+    with st.expander("Controlled clinical reality fixtures"):
+        options = fixture_options()
+        fixture = st.selectbox("Reality fixture", list(options),
+                               format_func=lambda x: f"{x} — {options[x]}",
+                               key=f"controlled_fixture:{db}")
+        st.caption("Fixed events and identifiers; independent of the population controls below.")
+        if st.button("Generate and persist fixture", key=f"persist_fixture:{db}"):
+            snapshot = generate_fixture(fixture)
+            result = persist_snapshot(snapshot, db)
+            save_dataset_name(db, result["run_id"], f"{fixture} — {options[fixture]}")
+            activate(db, result["run_id"])
+            st.session_state.setdefault("reality_last_generation", {})[db] = result["run_id"]
+            st.success(f"Saved {fixture}: {result['run_id']}")
     drafts = st.session_state.setdefault("reality_drafts", {})
     draft = deepcopy(drafts.get(db) or default_draft())
     version = st.session_state.setdefault("reality_draft_versions", {}).get(db, 0)
@@ -317,7 +331,9 @@ def datasets_page(db, rows):
                 st.rerun()
         docs, variants = related_runs(db, run)
         st.caption(f"{len(docs)} related documentation runs · {len(variants)} related attachments")
-        if st.button("Load configuration into Generate"):
+        if snapshot["generation"].get("fixture_id"):
+            st.caption("Recreate this controlled history using the fixture selector in Generate.")
+        elif st.button("Load configuration into Generate"):
             load_draft(db, draft_from_snapshot(snapshot, dataset_name(row)))
             st.session_state["reality_requested_view"] = "Generate"
             st.rerun()
