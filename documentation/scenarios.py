@@ -133,6 +133,9 @@ def write_json(path, obj):
 
 
 def run(case_id, db, out=None):
+    if out is not None:
+        target = Path(out) / case_id
+        require(not target.exists() or not any(target.iterdir()), "Choose a fresh evidence output directory")
     reality, baseline, doc, variant, mutation, report = prepare(case_id)
     if out is not None:
         out = Path(out)
@@ -173,6 +176,8 @@ def run(case_id, db, out=None):
 
 
 def run_all(db, out):
+    target = Path(out)
+    require(not target.exists() or not any(target.iterdir()), "Choose a fresh evidence output directory")
     receipts = []
     for case_id in scenario_catalog():
         receipts.append(run(case_id, db, out))

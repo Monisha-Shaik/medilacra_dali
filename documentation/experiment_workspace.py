@@ -182,6 +182,21 @@ def configure(db, source, scope):
     rev = str(st.session_state["experiment_revision"])
     key = "exp:"+db+":"+source+":"+rev
     row = next(r for r in clinical_registry(db) if r["run_id"] == source)
+    from .scenarios import scenario_catalog, compatible, configuration_for, preview_registered
+    from storage_dali import export_snapshot
+    registered = scenario_catalog()
+    raw = export_snapshot(evidence["reality_run_id"], db) if evidence["generator_version"] == "3" else None
+    available = {k: v for k, v in registered.items() if raw is not None and compatible(v, raw, evidence)}
+    if available:
+        with st.expander("Controlled clinical scenarios"):
+            case_id = st.selectbox("Registered scenario", list(available),
+                format_func=lambda k: k + " — " + available[k]["title"], key=key+":scenario")
+            st.caption("Load the exact registered configuration for this reality and profile. This replaces the current draft.")
+            if st.button("Load scenario configuration", key=key+":loadscenario"):
+                state_config(scope, configuration_for(available[case_id], raw, baseline, evidence))
+                st.rerun()
+    if cfg["case_id"] in registered:
+        st.caption("Registered scenario: " + cfg["case_id"] + " — strict expected contents and match counts.")
     st.subheader("Define information changes")
     presets = list(PRESETS) + ["Misclassified reaction", "Custom"]
     selected = configuration_label(cfg)
@@ -272,7 +287,7 @@ def configure(db, source, scope):
                     st.rerun()
 
     st.subheader("Preview and save")
-    suffix = " · " + configuration_label(proposed)
+    suffix = " · " + (proposed["case_id"] if proposed["case_id"] in registered else configuration_label(proposed))
     default_name = clinical_name(row)[:120-len(suffix)] + suffix
     name_key = "exp_name:"+db+":"+source
     auto_key = "exp_auto_name:"+db+":"+source
@@ -287,7 +302,12 @@ def configure(db, source, scope):
     if st.button("Preview experiment", type="primary", key=key+":preview", disabled=blocked):
         state.pop("experiment_preview", None)
         try:
-            preview = preview_experiment(baseline, proposed)
+            if proposed["case_id"] in registered:
+                if raw is None:
+                    raise ValueError("Registered scenario requires v3 documentation")
+                preview = preview_registered(proposed["case_id"], raw, baseline, evidence, proposed)
+            else:
+                preview = preview_experiment(baseline, proposed)
             state["experiment_preview"] = preview
             state.pop("exp_confirm_empty:"+digest(preview["variant"]), None)
         except (ValueError, KeyError, TypeError) as exc:
@@ -313,6 +333,11 @@ def configure(db, source, scope):
         st.info("No record contents or memberships changed.")
     else:
         st.warning("Record membership changed through the default-attachment policy, not targeted operations.")
+    if "scenario_report" in preview:
+        report = preview["scenario_report"]
+        st.success(f"Expected contents: {len(report['results'])} assertions passed.")
+        with st.expander("Research-only scenario verification"):
+            st.json(report)
     st.caption("Reference integrity validated. Nothing persisted by preview.")
     with st.expander("Exact approved configuration and changes"):
         st.json(preview["configuration"])
