@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from documentation.attachment import attach_documentation, index_records, validate_references, require
-from documentation.generators import TABLES, digest
+from documentation.generators import snapshot_tables, digest
 from storage_dali import canonical_json, export_snapshot, TABLES as REALITY_TABLES
 from utils.db import get_db_path, reader, writer
 
@@ -62,6 +62,15 @@ def validate_baseline(baseline, evidence, reality):
             and evidence["reality_sha256"] == digest(reality)
             and evidence["terminology_sha256"] == digest(evidence["terminology_catalog"]),
             "Documentation evidence checksum or identity mismatch")
+    version = evidence["generator_version"]
+    require(version in ("1", "2", "3") and (version == "3") == (baseline["schema_version"] == 2),
+            "Documentation schema and generator version mismatch")
+    if version == "3":
+        from documentation.extended import extended_identity
+        require(digest(evidence["assertion_profile"]) == evidence["assertion_profile_sha256"]
+                and run == extended_identity(evidence["reality_sha256"], evidence["terminology_sha256"],
+                                             evidence["assertion_profile_sha256"]),
+                "Assertion profile checksum or documentation identity mismatch")
     reality_id = reality["generation"].get("run_id") or "sha256:" + digest(reality)
     require(reality_id == evidence["reality_run_id"], "Reality identity mismatch")
     source_index = {t: {r[pk]: r for r in reality[t]} for t, (pk, _) in REALITY_TABLES.items()}
@@ -120,7 +129,7 @@ def _persist(kind, snapshot, evidence, source_run_id, db_path, case_id=None):
             con.execute("ROLLBACK")
             raise
     return {"run_id": run, "imported": imported, "snapshot_sha256": snapshot_hash,
-            "counts": {t: len(snapshot[t]) for t in TABLES}}
+            "counts": {t: len(snapshot[t]) for t in snapshot_tables(snapshot)}}
 
 
 def persist_documentation(baseline, evidence, db_path=None):

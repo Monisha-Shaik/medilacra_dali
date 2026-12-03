@@ -9,14 +9,22 @@ from dataclasses import fields
 from datetime import datetime
 from uuid import NAMESPACE_URL, uuid5
 
-from .generators import TABLES, digest
+from .generators import TABLES, EXTENDED_TABLES, snapshot_tables, digest
 from .models import (RecordedAllergy, RecordedOrder, RecordedAdministration,
-                     RecordedReaction, RecordedOutcome, ClinicalNote)
+                     RecordedReaction, RecordedOutcome, ClinicalNote, RecordedAllergyV3, RecordedCondition)
 from .templates import render
 
 ENGINE_VERSION = "2"
 MODELS = dict(zip(TABLES, (RecordedAllergy, RecordedOrder, RecordedAdministration,
                           RecordedReaction, RecordedOutcome, ClinicalNote)))
+EXTENDED_MODELS = {**MODELS, "recorded_allergies": RecordedAllergyV3, "recorded_conditions": RecordedCondition}
+SUPPORTED_ENGINE_VERSIONS = ("2", "3")
+
+
+def models_for(schema):
+    return EXTENDED_MODELS if schema == 2 else MODELS
+
+
 CORE = {"documentation_id", "patient_id", "encounter_id", "author_id", "recorded_at", "source_system_id"}
 MISSING = object()
 OPERATIONS = {"attach", "omit_record", "omit_field", "replace_field", "duplicate_record", "add_record"}
@@ -30,12 +38,14 @@ def require(ok, message):
 
 
 def index_records(data, id_key):
-    require(isinstance(data, dict) and set(data) == set(TABLES) | {"schema_version", id_key}
-            and data["schema_version"] == 1 and isinstance(data[id_key], str)
+    require(isinstance(data, dict), "Invalid documentation snapshot")
+    tables = snapshot_tables(data)
+    require(set(data) == set(tables) | {"schema_version", id_key}
+            and isinstance(data[id_key], str)
             and bool(data[id_key]), "Invalid documentation snapshot")
     index = {}
-    for table in TABLES:
-        allowed = {f.name for f in fields(MODELS[table])}
+    for table in tables:
+        allowed = {f.name for f in fields(models_for(data['schema_version'])[table])}
         require(isinstance(data[table], list), f"{table} must be a list")
         for row in data[table]:
             require(isinstance(row, dict) and CORE <= set(row) <= allowed,
@@ -54,8 +64,10 @@ def index_records(data, id_key):
             if table == "clinical_notes":
                 require(isinstance(row.get("sections"), list) and isinstance(row.get("text"), str),
                         "Invalid clinical note")
-                require(len(row["sections"]) == 2 and
-                        [s.get("coding", {}).get("code") for s in row["sections"]] == ["10160-0", "48765-2"],
+                expected_count = 3 if data["schema_version"] == 2 else 2
+                require(len(row["sections"]) == expected_count and
+                        [s.get("coding", {}).get("code") for s in row["sections"][:2]] == ["10160-0", "48765-2"]
+                        and (expected_count == 2 or row["sections"][2].get("title") == "Recorded conditions"),
                         "Unsupported note section layout")
                 for section in row["sections"]:
                     require(isinstance(section.get("documentation_ids"), list), "Invalid section references")
@@ -84,7 +96,7 @@ def validate_references(index):
                 t, target = index[key]
                 require(t in targets and row["patient_id"] == target["patient_id"], "Reference type or patient mismatch")
         if table == "clinical_notes":
-            for section, types in zip(row["sections"], (MED_GROUPS, ADVERSE_GROUPS)):
+            for section, types in zip(row["sections"], (MED_GROUPS, ADVERSE_GROUPS, ("recorded_conditions",))):
                 ids = section["documentation_ids"]
                 require(all(isinstance(k, str) and k in index for k in ids) and len(ids) == len(set(ids)),
                         "Invalid or duplicate note reference")
@@ -133,7 +145,7 @@ def validate_config(config):
             and isinstance(config.get("operations"), list), "Invalid attachment configuration")
     for op in config["operations"]:
         require(isinstance(op, dict) and op.get("operation") in OPERATIONS
-                and op.get("entity") in TABLES, "Invalid attachment operation")
+                and op.get("entity") in EXTENDED_TABLES, "Invalid attachment operation")
         action = op["operation"]
         allowed = {"operation", "entity"}
         if action == "add_record":
@@ -163,8 +175,11 @@ def attach_documentation(baseline, config, *, _calibrate=False):
     validate_config(config)
     original = index_records(baseline, "documentation_run_id")
     validate_references(original)
+    tables = snapshot_tables(baseline)
+    require(all(op["entity"] in tables for op in config["operations"]), "Operation targets unavailable snapshot entity")
+    version = "3" if baseline["schema_version"] == 2 else ENGINE_VERSION
     baseline_hash, config_hash = digest(baseline), digest(config)
-    run = str(uuid5(NAMESPACE_URL, f"dali-attach:{ENGINE_VERSION}:{baseline_hash}:{config_hash}"))
+    run = str(uuid5(NAMESPACE_URL, f"dali-attach:{version}:{baseline_hash}:{config_hash}"))
     work = deepcopy(baseline)
     index = index_records(work, "documentation_run_id")
     included = set(index) if config["default_attachment"] == "include" else set()
@@ -219,8 +234,8 @@ def attach_documentation(baseline, config, *, _calibrate=False):
                 edit_field(row, op["field"], op)
             log("explicit", action, table, key, before, row if key in included else None, step)
 
-    variant = {"schema_version": 1, "attachment_run_id": run,
-               **{t: [row for row in work[t] if row["documentation_id"] in included] for t in TABLES}}
+    variant = {"schema_version": baseline["schema_version"], "attachment_run_id": run,
+               **{t: [row for row in work[t] if row["documentation_id"] in included] for t in tables}}
     current = index_records(variant, "attachment_run_id")
     # Removing a record removes its pointer, not other independently recorded assertions.
     for key, (table, row) in current.items():
@@ -241,8 +256,8 @@ def attach_documentation(baseline, config, *, _calibrate=False):
             continue
         before = deepcopy(note)
         changed = False
-        groups = {t: [] for t in TABLES if t != "clinical_notes"}
-        for section, types in zip(note["sections"], (MED_GROUPS, ADVERSE_GROUPS)):
+        groups = {t: [] for t in tables if t != "clinical_notes"}
+        for section, types in zip(note["sections"], (MED_GROUPS, ADVERSE_GROUPS, ("recorded_conditions",))):
             old_ids = list(section["documentation_ids"])
             ids = [k for k in old_ids if k in current]
             for new_id, origin in additions.items():
@@ -277,5 +292,5 @@ def attach_documentation(baseline, config, *, _calibrate=False):
                 "documentation_run_id": baseline["documentation_run_id"],
                 "documentation_sha256": baseline_hash, "attachment_sha256": digest(variant),
                 "configuration_sha256": config_hash, "configuration": deepcopy(config),
-                "engine_version": ENGINE_VERSION, "operations": audit, "changes": changes}
+                "engine_version": version, "operations": audit, "changes": changes}
     return variant, evidence

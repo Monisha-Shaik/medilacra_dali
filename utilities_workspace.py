@@ -128,7 +128,9 @@ def reference_page(db):
             index=options.index(ids["clinical"]) if ids["clinical"] in options else 0,
             format_func=lambda x:names.get(x,"Current local reference files"),
             key=prefix+":clinical")
-        report=terminology_catalog(db,run)
+        version = st.radio('Local catalog', ['2', '3'], index=1, horizontal=True,
+                           key=prefix+':catalog_version') if run is None else '2'
+        report=terminology_catalog(db,run,version=version)
         catalog=report["catalog"]
         entries=catalog["entries"]
         st.caption(f'{report["source"]} · catalog v{catalog.get("catalog_version","unknown")} · {len(entries)} bindings')

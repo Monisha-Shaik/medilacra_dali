@@ -80,3 +80,17 @@ class ClinicalNote(Recorded):
     author_role: str
     sections: list[dict]
     text: str
+
+
+@dataclass
+class RecordedAllergyV3(RecordedAllergy):
+    criticality: str | None = None
+    reaction_uncertainty: str | None = None
+
+
+@dataclass
+class RecordedCondition(Recorded):
+    condition: dict
+    clinical_status: str
+    verification_status: str
+    information_source: str

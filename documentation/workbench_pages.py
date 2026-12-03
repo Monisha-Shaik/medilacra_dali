@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from documentation.generators import TABLES
+from documentation.generators import snapshot_tables
 from documentation.cases import mislabeled_reaction_config
 from storage_documentation import (list_runs, export_documentation, export_attachment,
                                    persist_attachment)
@@ -30,17 +30,17 @@ def select_run(db, kind, key, source=None):
 
 
 def counts(snapshot):
-    return pd.DataFrame([{"Entity": t, "Count": len(snapshot[t])} for t in TABLES])
+    return pd.DataFrame([{"Entity": t, "Count": len(snapshot[t])} for t in snapshot_tables(snapshot)])
 
 
 def browse(snapshot, key):
     st.dataframe(counts(snapshot), hide_index=True, use_container_width=True)
-    patients = sorted({r["patient_id"] for t in TABLES for r in snapshot[t]})
+    patients = sorted({r["patient_id"] for t in snapshot_tables(snapshot) for r in snapshot[t]})
     if not patients:
         st.info("No attached records.")
         return
     patient = st.selectbox("Patient", patients, key=key + "_patient")
-    entity = st.selectbox("Record type", list(TABLES), key=key + "_entity")
+    entity = st.selectbox("Record type", list(snapshot_tables(snapshot)), key=key + "_entity")
     rows = [r for r in snapshot[entity] if r["patient_id"] == patient]
     if not rows:
         st.info("No records of this type for selected patient.")
@@ -108,7 +108,7 @@ def comparison_page(db):
     st.write(f"Baseline: {manifest['documentation_run_id']}")
     st.write(f"Attachment: {run}")
     st.dataframe(pd.DataFrame([{"Entity": t, "Baseline": len(baseline[t]), "Attached": len(variant[t])}
-                               for t in TABLES]), hide_index=True, use_container_width=True)
+                               for t in snapshot_tables(baseline)]), hide_index=True, use_container_width=True)
     changes = manifest["changes"]
     if not changes:
         st.success("Control: all record contents and memberships unchanged.")

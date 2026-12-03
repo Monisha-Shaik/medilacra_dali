@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from .attachment import attach_documentation, CORE, require
-from .generators import TABLES, digest
+from .generators import snapshot_tables, digest
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "config/attachment"
 PRESETS = {"Control": "control", "Missing reaction": "missing_reaction",
@@ -73,7 +73,7 @@ def comparison_counts(baseline, evidence):
     counts = {k: 0 for k in ("Added", "Removed", "Modified", "Unchanged")}
     for change in evidence["changes"]:
         counts[change_kind(change)] += 1
-    counts["Unchanged"] = sum(len(baseline[t]) for t in TABLES) - counts["Removed"] - counts["Modified"]
+    counts["Unchanged"] = sum(len(baseline[t]) for t in snapshot_tables(baseline)) - counts["Removed"] - counts["Modified"]
     return counts
 
 

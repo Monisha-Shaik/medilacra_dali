@@ -13,7 +13,9 @@ def validate_attachment_evidence(baseline, variant, evidence, reality):
     config = evidence["configuration"]
     validate_config(config)
     version = evidence["engine_version"]
-    require(version in ("1", "2") and evidence["schema_version"] == 1,
+    require(version in ("1", "2", "3") and evidence["schema_version"] == 1
+            and baseline["schema_version"] == variant["schema_version"]
+            and (version == "3") == (baseline["schema_version"] == 2),
             "Unsupported attachment evidence version")
     source_hash, cfg_hash = digest(baseline), digest(config)
     run = str(uuid5(NAMESPACE_URL, f"dali-attach:{version}:{source_hash}:{cfg_hash}"))

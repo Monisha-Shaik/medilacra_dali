@@ -87,12 +87,15 @@ def reference_entities(db, reality_id=None):
             "reality_run_id":reality_id,"catalog_sha256":digest(entities),"entities":entities}
 
 
-def terminology_catalog(db, clinical_id=None):
+def terminology_catalog(db, clinical_id=None, *, version='2'):
     from documentation.terminology import Terminology
     from documentation.generators import digest
     from storage_documentation import export_documentation
     if clinical_id is None:
-        catalog=Terminology().catalog
+        from documentation.extended import CATALOG
+        if version not in ('2', '3'):
+            raise ValueError('Unsupported terminology catalog version')
+        catalog=(Terminology(CATALOG) if version == '3' else Terminology()).catalog
     else:
         _,evidence=export_documentation(clinical_id,db)
         catalog=evidence["terminology_catalog"]
@@ -295,7 +298,7 @@ def runtime_information(db):
     return {"schema_version":1,"observed_at":utc_timestamp(),"python_version":sys.version.split()[0],"python_executable":sys.executable,
             "installed_packages":versions,"repository_revision_on_disk":revision,
             "working_tree_dirty":bool(status) if status is not None else None,
-            "running_documentation_generator":{"version":generators.GENERATOR_VERSION,"module":generators.__file__},
-            "running_attachment_engine":{"version":attachment.ENGINE_VERSION,"module":attachment.__file__},
+            "running_documentation_generator":{"version":generators.GENERATOR_VERSION,"supported_versions":list(generators.SUPPORTED_GENERATOR_VERSIONS),"module":generators.__file__},
+            "running_attachment_engine":{"version":attachment.ENGINE_VERSION,"supported_versions":list(attachment.SUPPORTED_ENGINE_VERSIONS),"module":attachment.__file__},
             "database_path":str(path),"database_bytes":path.stat().st_size if path.is_file() else None,
             "limitations":"Git revision on disk is not proof of the code loaded in memory. Local paths may be identifying; review before sharing."}

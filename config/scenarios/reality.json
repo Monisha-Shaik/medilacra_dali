@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-01-01 00:00:00",
+  "observation_hours": 24,
+  "fixtures": [
+    {
+      "id": "R01",
+      "name": "Genuine drug allergy",
+      "susceptibilities": [
+        {
+          "allergen_id": "ALG-001",
+          "onset_at": "2024-06-01 00:00:00"
+        }
+      ],
+      "visits": [
+        {
+          "date": "2024-07-10",
+          "medication_id": "MED-001",
+          "outcome": "allergic_reaction",
+          "manifestation": "RXN-001",
+          "severity": "moderate"
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "name": "Nonallergic adverse effect",
+      "susceptibilities": [],
+      "visits": [
+        {
+          "date": "2024-07-10",
+          "medication_id": "MED-002",
+          "outcome": "nonallergic_reaction"
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "name": "Subsequent exposure",
+      "susceptibilities": [
+        {
+          "allergen_id": "ALG-001",
+          "onset_at": "2024-06-01 00:00:00"
+        }
+      ],
+      "visits": [
+        {
+          "date": "2024-07-10",
+          "medication_id": "MED-001",
+          "outcome": "allergic_reaction",
+          "manifestation": "RXN-001",
+          "severity": "moderate"
+        },
+        {
+          "date": "2025-08-10",
+          "medication_id": "MED-001",
+          "outcome": "no_reaction"
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "name": "Pre-onset exposure",
+      "susceptibilities": [
+        {
+          "allergen_id": "ALG-001",
+          "onset_at": "2024-06-01 00:00:00"
+        }
+      ],
+      "visits": [
+        {
+          "date": "2023-01-10",
+          "medication_id": "MED-001",
+          "outcome": "no_reaction"
+        },
+        {
+          "date": "2024-07-10",
+          "medication_id": "MED-001",
+          "outcome": "allergic_reaction",
+          "manifestation": "RXN-001",
+          "severity": "moderate"
+        },
+        {
+          "date": "2025-08-10",
+          "medication_id": "MED-001",
+          "outcome": "no_reaction"
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "name": "Prescription only",
+      "susceptibilities": [
+        {
+          "allergen_id": "ALG-001",
+          "onset_at": "2024-06-01 00:00:00"
+        }
+      ],
+      "visits": [
+        {
+          "date": "2024-07-10",
+          "medication_id": "MED-001",
+          "outcome": "allergic_reaction",
+          "manifestation": "RXN-001",
+          "severity": "moderate"
+        },
+        {
+          "date": "2025-08-10",
+          "medication_id": "MED-001",
+          "outcome": "order_only"
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "name": "Severe hypersensitivity",
+      "susceptibilities": [
+        {
+          "allergen_id": "ALG-001",
+          "onset_at": "2024-06-01 00:00:00"
+        }
+      ],
+      "visits": [
+        {
+          "date": "2024-07-10",
+          "medication_id": "MED-001",
+          "outcome": "allergic_reaction",
+          "manifestation": "RXN-003",
+          "severity": "severe"
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "name": "No-allergy control",
+      "susceptibilities": [],
+      "visits": [
+        {
+          "date": "2024-07-10",
+          "medication_id": "MED-003",
+          "outcome": "no_reaction"
+        }
+      ]
+    },
+    {
+      "id": "R08",
+      "name": "Multiple allergies",
+      "susceptibilities": [
+        {
+          "allergen_id": "ALG-001",
+          "onset_at": "2024-06-01 00:00:00"
+        },
+        {
+          "allergen_id": "ALG-002",
+          "onset_at": "2024-06-01 00:00:00"
+        }
+      ],
+      "visits": [
+        {
+          "date": "2024-07-10",
+          "medication_id": "MED-001",
+          "outcome": "allergic_reaction",
+          "manifestation": "RXN-001",
+          "severity": "moderate"
+        },
+        {
+          "date": "2025-08-10",
+          "medication_id": "MED-002",
+          "outcome": "allergic_reaction",
+          "manifestation": "RXN-002",
+          "severity": "moderate"
+        }
+      ]
+    }
+  ]
+}

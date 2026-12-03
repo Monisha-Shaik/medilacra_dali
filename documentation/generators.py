@@ -17,6 +17,17 @@ TABLES = ("recorded_allergies", "recorded_orders", "recorded_administrations",
           "recorded_reactions", "recorded_outcomes", "clinical_notes")
 
 
+EXTENDED_TABLES = TABLES + ("recorded_conditions",)
+SUPPORTED_GENERATOR_VERSIONS = ("2", "3")
+
+
+def snapshot_tables(snapshot):
+    version = snapshot.get("schema_version")
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError("Unsupported clinical snapshot schema")
+    return TABLES if version == 1 else EXTENDED_TABLES
+
+
 def digest(value):
     return sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
@@ -29,8 +40,13 @@ def latest(*times):
     return max((t for t in times if t is not None), key=datetime.fromisoformat)
 
 
-def generate_documentation(reality, catalog_path=None):
+def generate_documentation(reality, catalog_path=None, *, version=None, profile=None):
     """Return (clinical baseline, private evaluation manifest). Never mutate source."""
+    if version == "3":
+        from .extended import generate_extended
+        return generate_extended(reality, catalog_path, profile=profile)
+    if version not in (None, "2") or profile is not None:
+        raise ValueError("Unsupported documentation version or profile")
     validate_snapshot(reality)
     term = Terminology(catalog_path)
     term.validate_reality(reality)

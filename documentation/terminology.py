@@ -8,6 +8,7 @@ SYSTEMS = {
     "ingredient": "http://www.nlm.nih.gov/research/umls/rxnorm",
     "clinical_drug": "http://www.nlm.nih.gov/research/umls/rxnorm",
     "manifestation": "http://snomed.info/sct", "dose_unit": "http://unitsofmeasure.org",
+    "condition": "http://hl7.org/fhir/sid/icd-10-cm",
 }
 
 

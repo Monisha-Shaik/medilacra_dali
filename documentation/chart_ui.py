@@ -14,7 +14,7 @@ def record_table(rows, fields):
 
 def chart_review(snapshot, key, context=None, *, patient=None, history_only=False):
     context = context or {"patients": {}, "encounters": {}}
-    patients = sorted({r["patient_id"] for t in LABELS for r in snapshot[t]})
+    patients = sorted({r["patient_id"] for t in LABELS if t in snapshot for r in snapshot[t]})
     if not patients and patient is None:
         st.info("No clinical records available.")
         return
@@ -42,18 +42,18 @@ def chart_review(snapshot, key, context=None, *, patient=None, history_only=Fals
                     with st.container(border=True):
                         st.markdown("**"+coding(allergy,"substance")+"**")
                         for label,key_ in (("Type","asserted_type"),("Clinical status","clinical_status"),
-                                          ("Verification","verification_status"),("Onset","onset_at"),
+                                          ("Verification","verification_status"),("Criticality","criticality"),("Onset","onset_at"),
                                           ("Recorded","recorded_at")):
                             st.write(label+": "+display(allergy,key_))
                         reaction = "; ".join(f"{coding(d,'manifestation')} ({display(d,'severity')})"
                             for d in (allergy.get("reaction_details") or []) if isinstance(d,dict))
-                        st.write("Reaction history: "+(reaction or "Not recorded"))
+                        st.write("Reaction history: "+(allergy.get("reaction_uncertainty") or reaction or "Not recorded"))
             else:
                 st.dataframe(pd.DataFrame([{
                     "Substance": coding(a, "substance"), "Type": display(a, "asserted_type"),
                     "Clinical status": display(a, "clinical_status"), "Verification": display(a, "verification_status"),
-                    "Onset": display(a, "onset_at"), "Recorded": display(a, "recorded_at"),
-                    "Reaction history": "; ".join(f"{coding(d, 'manifestation')} ({display(d, 'severity')})"
+                    "Criticality": display(a, "criticality"), "Onset": display(a, "onset_at"), "Recorded": display(a, "recorded_at"),
+                    "Reaction history": a.get("reaction_uncertainty") or "; ".join(f"{coding(d, 'manifestation')} ({display(d, 'severity')})"
                         for d in (a.get("reaction_details") or []) if isinstance(d, dict)) or "Not recorded",
                 } for a in allergies]), hide_index=True, use_container_width=True)
         st.markdown("**Medication history**")
@@ -75,6 +75,7 @@ def chart_review(snapshot, key, context=None, *, patient=None, history_only=Fals
                 if meta:
                     st.caption("Discharge: " + meta["discharge_datetime"])
                 for t, fields in (
+                    ("recorded_conditions", [("Condition","condition",coding),("Clinical status","clinical_status",display),("Verification","verification_status",display),("Source","information_source",display),("Recorded","recorded_at",display)]),
                     ("recorded_orders", [("Medication","medication",coding),("Ordered","ordered_at",display),("Dose","dose",display),("Unit","dose_unit",coding),("Status","status",display)]),
                     ("recorded_administrations", [("Medication","medication",coding),("Administered","administered_at",display),("Dose","dose",display),("Unit","dose_unit",coding),("Actor","administering_actor_type",display)]),
                     ("recorded_reactions", [("Medication","medication",coding),("Manifestation","manifestation",coding),("Classification","classification",display),("Severity","severity",display),("Onset","onset_at",display),("Resolved","resolved_at",display),("Source","information_source",display),("Recorded","recorded_at",display)]),
@@ -104,7 +105,7 @@ def chart_review(snapshot, key, context=None, *, patient=None, history_only=Fals
     if history_only:
         return
     with structured:
-        entity = st.selectbox("Record type", list(LABELS), format_func=LABELS.get, key=key+":entity")
+        entity = st.selectbox("Record type", list(rows), format_func=LABELS.get, key=key+":entity")
         records = rows[entity]
         encounter_ids = sorted({r["encounter_id"] for r in records if r.get("encounter_id")})
         enc = st.selectbox("Recorded encounter", [None, "unlinked"] + encounter_ids,

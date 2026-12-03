@@ -23,7 +23,7 @@ from .clinical_workspace import choose_clinical
 from .experiments import (PRESETS, preset_config, scalar_fields, preview_experiment,
                           apply_preview, comparison_counts, change_kind,
                           configuration_label, custom_config, describe_operation, changed_fields)
-from .generators import TABLES, digest
+from .generators import snapshot_tables, digest
 from .experiment_packages import export_experiment_package, import_experiment_package
 
 
@@ -120,7 +120,7 @@ def operation_editor(baseline, evidence, existing, key):
         key=key+":action")
     if action == "add_record":
         return guided_add(baseline, evidence, key, existing if existing.get("operation")=="add_record" else None)
-    entities = [t for t in TABLES if action in ("omit_record", "attach") or t != "clinical_notes"]
+    entities = [t for t in snapshot_tables(baseline) if action in ("omit_record", "attach") or t != "clinical_notes"]
     entity = st.selectbox("Record type", entities, format_func=LABELS.get,
         index=entities.index(existing["entity"]) if existing.get("entity") in entities else 0,
         key=key+":entity:"+action)
@@ -300,9 +300,9 @@ def configure(db, source, scope):
         st.info("Configuration or source changed. Preview again.")
         return
     ev = preview["evidence"]
-    count = sum(len(preview["variant"][t]) for t in TABLES)
+    count = sum(len(preview["variant"][t]) for t in snapshot_tables(baseline))
     a,b,c,d = st.columns(4)
-    a.metric("Baseline records", sum(len(baseline[t]) for t in TABLES))
+    a.metric("Baseline records", sum(len(baseline[t]) for t in snapshot_tables(baseline)))
     b.metric("Experimental records", count)
     c.metric("Changed records", len(ev["changes"]))
     d.metric("Derived actions", sum(o["phase"]=="derived" for o in ev["operations"]))
@@ -342,7 +342,7 @@ def compare(db, source):
     clinical, structured = st.tabs(["Clinical comparison", "Structured differences"])
     with clinical:
         counts = Counter((c["after"] or c["before"])["patient_id"] for c in ev["changes"])
-        patients = sorted({r["patient_id"] for snap in (baseline, variant) for t in TABLES for r in snap[t]},
+        patients = sorted({r["patient_id"] for snap in (baseline, variant) for t in snapshot_tables(baseline) for r in snap[t]},
                           key=lambda p: (-counts[p], p))
         if patients:
             patient = st.selectbox("Patient", patients, key="compare_patient:"+run,
@@ -382,14 +382,14 @@ def compare(db, source):
         for col,(label,value) in zip(cols,comparison_counts(baseline, ev).items()):
             col.metric(label,value)
         st.dataframe(pd.DataFrame([{"Entity":LABELS[t],"Baseline":len(baseline[t]),"Experimental":len(variant[t])}
-                                   for t in TABLES]),hide_index=True)
+                                   for t in snapshot_tables(baseline)]),hide_index=True)
         if not ev["changes"]:
             st.success(("Control: " if configuration_label(ev["configuration"])=="Control" else "")+
                        "all record contents and memberships unchanged.")
         else:
             patients = sorted({(c["after"] or c["before"])["patient_id"] for c in ev["changes"]})
             p = st.selectbox("Changed patient", [None]+patients, format_func=lambda x:x or "All", key="diff_p:"+run)
-            t = st.selectbox("Changed entity", [None]+list(TABLES), format_func=lambda x:LABELS.get(x,"All"), key="diff_t:"+run)
+            t = st.selectbox("Changed entity", [None]+list(snapshot_tables(baseline)), format_func=lambda x:LABELS.get(x,"All"), key="diff_t:"+run)
             kind = st.selectbox("Change type", ["All","Added","Removed","Modified"], key="diff_k:"+run)
             changes = {c["documentation_id"]:c for c in ev["changes"]
                        if (p is None or (c["after"] or c["before"])["patient_id"]==p)

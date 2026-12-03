@@ -10,6 +10,7 @@ LABELS = {
     "recorded_allergies": "Allergy labels", "recorded_orders": "Medication orders",
     "recorded_administrations": "Medication administrations", "recorded_reactions": "Reactions",
     "recorded_outcomes": "Exposure outcomes", "clinical_notes": "Clinical notes",
+    "recorded_conditions": "Recorded conditions",
 }
 
 
@@ -36,7 +37,7 @@ def identity_context(reality):
 
 
 def patient_records(snapshot, patient):
-    return {t: [r for r in snapshot[t] if r["patient_id"] == patient] for t in LABELS}
+    return {t: [r for r in snapshot[t] if r["patient_id"] == patient] for t in LABELS if t in snapshot}
 
 
 def chart_history(snapshot, patient):
