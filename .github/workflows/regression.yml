@@ -18,11 +18,20 @@ jobs:
       - run: python -m pip freeze
       - run: python -m pytest -xq
       - name: Execute and verify the controlled corpus
-        run: python -m documentation.scenarios run-all --db "$RUNNER_TEMP/dali-c3.duckdb" --out "$RUNNER_TEMP/dali-c3-evidence"
+        run: python -m documentation.scenarios run-all --db "$RUNNER_TEMP/dali-c4.duckdb" --out "$RUNNER_TEMP/dali-c4-evidence"
+      - name: Verify saved corpus and restore twice
+        run: python -m documentation.validate_corpus --source "$RUNNER_TEMP/dali-c4-evidence" --restore-db "$RUNNER_TEMP/dali-c4-restore.duckdb" --out "$RUNNER_TEMP/dali-c4-validation.json"
+      - name: Preserve integrated validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dali-c4-validation
+          path: ${{ runner.temp }}/dali-c4-validation.json
+          if-no-files-found: ignore
       - name: Preserve scenario evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dali-c3-evidence
-          path: ${{ runner.temp }}/dali-c3-evidence
+          name: dali-c4-evidence
+          path: ${{ runner.temp }}/dali-c4-evidence
           if-no-files-found: ignore
