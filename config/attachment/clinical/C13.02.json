@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "case_id": "C13.02",
+  "description": "No-allergy patient",
+  "default_attachment": "include",
+  "operations": []
+}

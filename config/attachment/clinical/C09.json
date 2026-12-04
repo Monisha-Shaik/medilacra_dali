@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "case_id": "C09",
+  "description": "Duplicate allergy label",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "duplicate_record",
+      "entity": "recorded_allergies",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

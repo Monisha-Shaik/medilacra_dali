@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.01",
+  "description": "Allergen text without coding",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "substance.code",
+      "selector": {},
+      "expected_matches": 1
+    },
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "substance.system",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

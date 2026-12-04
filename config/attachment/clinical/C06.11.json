@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.11",
+  "description": "Allergy onset missing",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "onset_at",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

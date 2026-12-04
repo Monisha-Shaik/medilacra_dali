@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.06",
+  "description": "Allergen code and display disagree",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "replace_field",
+      "entity": "recorded_allergies",
+      "field": "substance.code",
+      "value": "5640",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

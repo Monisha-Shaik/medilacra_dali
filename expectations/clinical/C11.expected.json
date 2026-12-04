@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "scenario_id": "C11",
+  "assertions": [
+    {
+      "layer": "reality",
+      "entity": "patient_allergies",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "reality",
+      "entity": "medication_orders",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 2
+    },
+    {
+      "layer": "reality",
+      "entity": "medication_administrations",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "reality",
+      "entity": "allergic_reactions",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "reality",
+      "entity": "medication_outcomes",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_allergies",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_orders",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 2
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_administrations",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_reactions",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_outcomes",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 2
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_conditions",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_allergies",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_orders",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_administrations",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_reactions",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_outcomes",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_conditions",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_orders",
+      "selector": {
+        "status": "active"
+      },
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_administrations",
+      "selector": {
+        "administered_at": "2025-08-10 09:20:00"
+      },
+      "assertion": "record_count",
+      "expected": 0
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_outcomes",
+      "selector": {
+        "observation_start_at": "2025-08-10 09:20:00"
+      },
+      "assertion": "record_count",
+      "expected": 0
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {
+        "recorded_at": "2025-08-10 13:00:00"
+      },
+      "assertion": "text_contains",
+      "field": "text",
+      "expected": "status active"
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {
+        "recorded_at": "2025-08-10 13:00:00"
+      },
+      "assertion": "text_excludes",
+      "field": "text",
+      "expected": "Administration:"
+    }
+  ]
+}

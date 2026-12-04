@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "case_id": "C04",
+  "description": "Subsequent exposure outcome unavailable",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_record",
+      "entity": "recorded_outcomes",
+      "selector": {
+        "outcome_type": "no_reaction"
+      },
+      "expected_matches": 1
+    }
+  ]
+}

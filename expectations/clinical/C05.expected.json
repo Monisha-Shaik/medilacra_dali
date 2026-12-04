@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "scenario_id": "C05",
+  "assertions": [
+    {
+      "layer": "reality",
+      "entity": "patient_allergies",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "reality",
+      "entity": "medication_orders",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 3
+    },
+    {
+      "layer": "reality",
+      "entity": "medication_administrations",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 3
+    },
+    {
+      "layer": "reality",
+      "entity": "allergic_reactions",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "reality",
+      "entity": "medication_outcomes",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 3
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_allergies",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_orders",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 3
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_administrations",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 3
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_reactions",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_outcomes",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 3
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 3
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_conditions",
+      "selector": {},
+      "assertion": "record_count",
+      "expected": 1
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_allergies",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_orders",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_administrations",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_reactions",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_outcomes",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "clinical",
+      "entity": "recorded_conditions",
+      "selector": {},
+      "assertion": "unchanged"
+    },
+    {
+      "layer": "reality",
+      "entity": "medication_administrations",
+      "selector": {
+        "administered_at": "2023-01-10 09:20:00"
+      },
+      "assertion": "before",
+      "field": "administered_at",
+      "target_entity": "patient_allergies",
+      "target_field": "onset_at",
+      "target_selector": {}
+    },
+    {
+      "layer": "reality",
+      "entity": "patient_allergies",
+      "selector": {},
+      "assertion": "before",
+      "field": "onset_at",
+      "target_entity": "medication_administrations",
+      "target_field": "administered_at",
+      "target_selector": {
+        "administered_at": "2024-07-10 09:20:00"
+      }
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {
+        "recorded_at": "2023-01-11 09:20:00"
+      },
+      "assertion": "text_excludes",
+      "field": "text",
+      "expected": "Z88.0"
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {
+        "recorded_at": "2023-01-11 09:20:00"
+      },
+      "assertion": "text_excludes",
+      "field": "text",
+      "expected": "Label:"
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {
+        "recorded_at": "2024-07-11 09:20:00"
+      },
+      "assertion": "text_contains",
+      "field": "text",
+      "expected": "Z88.0"
+    },
+    {
+      "layer": "clinical",
+      "entity": "clinical_notes",
+      "selector": {
+        "recorded_at": "2025-08-11 09:20:00"
+      },
+      "assertion": "text_contains",
+      "field": "text",
+      "expected": "explicitly reported no reaction"
+    }
+  ]
+}

@@ -39,3 +39,5 @@ E — DALI-036 controlled 100-patient configuration; DALI-037 export; DALI-038 s
 Keep raw reality, documentation baseline, attachment variants and evaluation evidence immutable and independently inspectable. Separate truth links from clinical artifacts. One note per encounter, latest label summary, simulated reporter and authored timing; not a clinical chart lifecycle simulator. Terminology releases and licensing review remain outstanding. Validate each checkpoint locally before merge.
 
 C.1 — DALI-025 implemented in PR #15, accepted/merged by owner. Independent CI 105 passed; four reality exports and three research packages reviewed, bounded acceptance (PR comment 7380889309). C.2 — DALI-026 implementation in review; see [C.2 ledger](CHECKPOINT-C2.md). C.3/C.4 pending.
+
+C.2 — DALI-026 merged into main in PR #16 at c9611fc. Owner regression 118 passed; independent CI passed; bounded manual acceptance and restore success recorded in PR. C.3 — DALI-027–028 implemented in review; [C.3 ledger](CHECKPOINT-C3.md). Clinical UAT delegated to collaborator, not an engineering regression gate. C.4 pending.

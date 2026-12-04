@@ -214,6 +214,28 @@
         }
       ],
       "conditions": []
+    },
+    {
+      "id": "R01-uncertainty-matched",
+      "fixture": "R01",
+      "allergies": [
+        {
+          "allergen_id": "ALG-001",
+          "criticality": "low",
+          "verification_status": "confirmed",
+          "clinical_status": "active",
+          "reaction_uncertainty": "Original reaction is unknown"
+        }
+      ],
+      "conditions": [
+        {
+          "visit": 0,
+          "code": "Z88.0",
+          "clinical_status": "active",
+          "verification_status": "confirmed",
+          "information_source": "provider_documentation"
+        }
+      ]
     }
   ]
 }

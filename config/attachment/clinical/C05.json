@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "case_id": "C05",
+  "description": "Exposure before susceptibility onset",
+  "default_attachment": "include",
+  "operations": []
+}

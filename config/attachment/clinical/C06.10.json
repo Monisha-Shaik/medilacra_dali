@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.10",
+  "description": "Reaction description without manifestation coding",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "reaction_details.0.manifestation.code",
+      "selector": {},
+      "expected_matches": 1
+    },
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "reaction_details.0.manifestation.system",
+      "selector": {},
+      "expected_matches": 1
+    },
+    {
+      "operation": "omit_field",
+      "entity": "recorded_reactions",
+      "field": "manifestation.code",
+      "selector": {},
+      "expected_matches": 1
+    },
+    {
+      "operation": "omit_field",
+      "entity": "recorded_reactions",
+      "field": "manifestation.system",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

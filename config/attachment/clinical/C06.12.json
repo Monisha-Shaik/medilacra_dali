@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.12",
+  "description": "Verification status missing",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "verification_status",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

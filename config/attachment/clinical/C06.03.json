@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.03",
+  "description": "Allergen identification absent from label",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "substance",
+      "selector": {},
+      "expected_matches": 1
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "case_id": "C06.08",
+  "description": "Reaction-event evidence unavailable",
+  "default_attachment": "include",
+  "operations": [
+    {
+      "operation": "omit_field",
+      "entity": "recorded_allergies",
+      "field": "reaction_details",
+      "selector": {},
+      "expected_matches": 1
+    },
+    {
+      "operation": "omit_record",
+      "entity": "recorded_reactions",
+      "selector": {},
+      "expected_matches": 1
+    },
+    {
+      "operation": "omit_record",
+      "entity": "recorded_outcomes",
+      "selector": {
+        "outcome_type": "allergic_reaction"
+      },
+      "expected_matches": 1
+    }
+  ]
+}

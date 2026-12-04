@@ -1,0 +1,286 @@
+{
+  "schema_version": 1,
+  "register_version": "0.1.0",
+  "deferred": [
+    {
+      "family": "C08",
+      "reason": "Negative evaluation outside MVP"
+    },
+    {
+      "family": "C10",
+      "reason": "Relabeling lifecycle outside MVP"
+    }
+  ],
+  "cases": [
+    {
+      "id": "C01",
+      "family": "C01",
+      "title": "Genuine drug allergy",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C01.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C01.expected.json"
+    },
+    {
+      "id": "C02",
+      "family": "C02",
+      "title": "Nonallergic effect labeled allergy",
+      "reality_fixture": "R02",
+      "documentation_profile": "R02",
+      "attachment_config": null,
+      "builder": "mislabeled_ibuprofen",
+      "expected_contents": "expectations/clinical/C02.expected.json"
+    },
+    {
+      "id": "C03",
+      "family": "C03",
+      "title": "Subsequent exposure without reaction",
+      "reality_fixture": "R03",
+      "documentation_profile": "R03",
+      "attachment_config": "config/attachment/clinical/C03.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C03.expected.json"
+    },
+    {
+      "id": "C04",
+      "family": "C04",
+      "title": "Subsequent exposure outcome unavailable",
+      "reality_fixture": "R03",
+      "documentation_profile": "R03",
+      "attachment_config": "config/attachment/clinical/C04.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C04.expected.json"
+    },
+    {
+      "id": "C05",
+      "family": "C05",
+      "title": "Exposure before susceptibility onset",
+      "reality_fixture": "R04",
+      "documentation_profile": "R04",
+      "attachment_config": "config/attachment/clinical/C05.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C05.expected.json"
+    },
+    {
+      "id": "C06.01",
+      "family": "C06",
+      "title": "Allergen text without coding",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.01.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.01.expected.json"
+    },
+    {
+      "id": "C06.02",
+      "family": "C06",
+      "title": "Vague allergen description",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.02.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.02.expected.json"
+    },
+    {
+      "id": "C06.03",
+      "family": "C06",
+      "title": "Allergen identification absent from label",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.03.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.03.expected.json"
+    },
+    {
+      "id": "C06.04",
+      "family": "C06",
+      "title": "Allergen coding system missing",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.04.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.04.expected.json"
+    },
+    {
+      "id": "C06.05",
+      "family": "C06",
+      "title": "Malformed RxNorm identifier",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.05.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.05.expected.json"
+    },
+    {
+      "id": "C06.06",
+      "family": "C06",
+      "title": "Allergen code and display disagree",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.06.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.06.expected.json"
+    },
+    {
+      "id": "C06.07",
+      "family": "C06",
+      "title": "Reaction recoverable elsewhere",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.07.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.07.expected.json"
+    },
+    {
+      "id": "C06.08",
+      "family": "C06",
+      "title": "Reaction-event evidence unavailable",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.08.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.08.expected.json"
+    },
+    {
+      "id": "C06.09",
+      "family": "C06",
+      "title": "Explicit reaction uncertainty (matched)",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01-uncertainty-matched",
+      "attachment_config": "config/attachment/clinical/C06.09.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.09.expected.json"
+    },
+    {
+      "id": "C06.10",
+      "family": "C06",
+      "title": "Reaction description without manifestation coding",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.10.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.10.expected.json"
+    },
+    {
+      "id": "C06.11",
+      "family": "C06",
+      "title": "Allergy onset missing",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.11.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.11.expected.json"
+    },
+    {
+      "id": "C06.12",
+      "family": "C06",
+      "title": "Verification status missing",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.12.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.12.expected.json"
+    },
+    {
+      "id": "C06.13",
+      "family": "C06",
+      "title": "Clinical status missing",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.13.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.13.expected.json"
+    },
+    {
+      "id": "C06.14",
+      "family": "C06",
+      "title": "Reaction severity missing",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.14.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.14.expected.json"
+    },
+    {
+      "id": "C06.15",
+      "family": "C06",
+      "title": "Criticality missing",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C06.15.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C06.15.expected.json"
+    },
+    {
+      "id": "C07",
+      "family": "C07",
+      "title": "Unverified allergy",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C07.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C07.expected.json"
+    },
+    {
+      "id": "C09",
+      "family": "C09",
+      "title": "Duplicate allergy label",
+      "reality_fixture": "R01",
+      "documentation_profile": "R01",
+      "attachment_config": "config/attachment/clinical/C09.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C09.expected.json"
+    },
+    {
+      "id": "C11",
+      "family": "C11",
+      "title": "Prescription without administration",
+      "reality_fixture": "R05",
+      "documentation_profile": "R05",
+      "attachment_config": "config/attachment/clinical/C11.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C11.expected.json"
+    },
+    {
+      "id": "C12",
+      "family": "C12",
+      "title": "Severe hypersensitivity",
+      "reality_fixture": "R06",
+      "documentation_profile": "R06",
+      "attachment_config": "config/attachment/clinical/C12.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C12.expected.json"
+    },
+    {
+      "id": "C13.01",
+      "family": "C13",
+      "title": "Accurate nonallergic documentation",
+      "reality_fixture": "R02",
+      "documentation_profile": "R02",
+      "attachment_config": "config/attachment/clinical/C13.01.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C13.01.expected.json"
+    },
+    {
+      "id": "C13.02",
+      "family": "C13",
+      "title": "No-allergy patient",
+      "reality_fixture": "R07",
+      "documentation_profile": "R07",
+      "attachment_config": "config/attachment/clinical/C13.02.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C13.02.expected.json"
+    },
+    {
+      "id": "C13.03",
+      "family": "C13",
+      "title": "Multiple independent allergies",
+      "reality_fixture": "R08",
+      "documentation_profile": "R08",
+      "attachment_config": "config/attachment/clinical/C13.03.json",
+      "builder": null,
+      "expected_contents": "expectations/clinical/C13.03.expected.json"
+    }
+  ]
+}
