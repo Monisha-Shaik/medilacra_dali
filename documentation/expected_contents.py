@@ -47,7 +47,9 @@ def evaluate(assertion, layers):
         if layer != "clinical":
             raise ValueError("Unchanged comparison requires clinical layer")
         original = select(layers["baseline"], entity, selector)
-        return rows == original, {"baseline_count": len(original), "clinical_count": len(rows)}
+        # Empty whole tables are valid controls; a targeted selector must match.
+        matched = not selector or bool(original)
+        return matched and rows == original, {"baseline_count": len(original), "clinical_count": len(rows)}
     matches = assertion.get("matches", 1)
     if type(matches) is not int or matches <= 0:
         raise ValueError("Expected positive cardinality")

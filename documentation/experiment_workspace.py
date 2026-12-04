@@ -499,7 +499,11 @@ def saved(db, source, scope):
 def experiment_page(db):
     st.header("Experiments")
     st.caption("Configure independent documentation variants. Reality and source records remain unchanged.")
-    view = st.radio("Experiment workspace", ["Configure","Compare","Datasets"],horizontal=True,key="experiment_view")
+    view = st.radio("Experiment workspace", ["Configure","Compare","Datasets","Scenarios"],horizontal=True,key="experiment_view")
+    if view == "Scenarios":
+        from .scenario_workspace import scenario_page
+        scenario_page(db)
+        return
     rows = dataset_registry(db)
     reality = choose_dataset(db,rows,"experiments") if rows else None
     source = choose_clinical(db,reality,"experiments") if reality else None

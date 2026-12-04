@@ -1,13 +1,15 @@
 # DALI clinical user acceptance testing — C.3
 2026-12-03 | Draft for clinical collaborator review
 
+This is one optional validation route. Discuss [validation options](NISHA-VALIDATION-OPTIONS.md) before deciding which activities are useful.
+
 ## Purpose
 DALI generates synthetic medication histories and controlled documentation variants for drug allergy label reconciliation research. The current build is pre-FHIR. The goal of this UAT is to determine whether the cases and distinctions are meaningful for the planned study, not to certify the software or make patient-specific decisions.
 
 Engineering regression, integrity and package tests are separate. No need to repeat them or review source code. All records are synthetic. No real patient information should be entered.
 
 ## Getting started
-The technical owner prepares the controlled corpus in a local workbench database using the scenario runner. In Experiments / Compare select a reality dataset, its v3 clinical dataset, and a named C-series experiment. Compare baseline versus experiment; expand notes to inspect available evidence. Structured differences show exactly which records changed. Research-only truth and expected-contents reports can be inspected after assessing the clinical chart. This is an open-label UAT, not a blinded assessment trial.
+The technical owner prepares the controlled corpus in a local workbench database using the scenario runner. In Experiments / Scenarios select a named C-series scenario and saved execution, then Open associated comparison. Alternatively, in Experiments / Compare select a reality dataset, its v3 clinical dataset, and an experiment. Compare baseline versus experiment; expand notes to inspect available evidence. Structured differences show exactly which records changed. Research-only truth and expected-contents reports can be inspected after assessing the clinical chart. This is an open-label UAT, not a blinded assessment trial.
 
 ## Review groups
 | Cases | What to review |
