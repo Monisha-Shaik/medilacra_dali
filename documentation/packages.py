@@ -127,6 +127,29 @@ def _read_json(data):
     return json.loads(data, object_pairs_hook=pairs)
 
 
+def require_import_type(data, expected):
+    """Read only a bounded manifest to route import errors; not package validation."""
+    require(len(data) <= MAX_BYTES, "Package exceeds 128 MiB compressed limit")
+    with ZipFile(io.BytesIO(data)) as archive:
+        entries = archive.infolist()
+        paths = [entry.filename for entry in entries]
+        require(len(paths) == len(set(paths)) and MANIFEST in paths,
+                "Unexpected or duplicate package paths")
+        require(sum(entry.file_size for entry in entries) <= MAX_BYTES,
+                "Package exceeds 128 MiB uncompressed limit")
+        manifest = _read_json(archive.read(MANIFEST))
+    kind = manifest.get("package_type")
+    if kind == expected:
+        return
+    if kind == "experiment-research":
+        raise ValueError("Experiment research package: use Experiments > Datasets > Restore experiment research package.")
+    if kind == "research":
+        raise ValueError("Clinical research package: use Clinical Workflow > Datasets > Import research package.")
+    if kind in ("clinical-only", "experiment-clinical-only"):
+        raise ValueError("Clinical-only packages cannot restore research lineage. Select a research ZIP.")
+    raise ValueError("Unsupported package format")
+
+
 def inspect_package(data):
     """Validate archive paths, bounded sizes, file hashes, canonical lineage and projections.
     Never extract to the filesystem or execute package contents.
@@ -191,6 +214,7 @@ def export_package(db, run_id, *, clinical_only=False):
 
 
 def import_package(db, data):
+    require_import_type(data, 'research')
     manifest, baseline, reality, evidence = inspect_package(data)
     require(reality is not None, "Clinical-only packages cannot restore research lineage")
     rid, did = manifest["reality_run_id"], manifest["documentation_run_id"]

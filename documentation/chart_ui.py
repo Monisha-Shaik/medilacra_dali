@@ -6,6 +6,14 @@ from .chart import LABELS, chart_history, patient_records, display, coding
 from storage_dali import canonical_json
 
 
+def narrative_presentation(note):
+    """Display-only correction; preserve canonical note text and exported evidence."""
+    text = display(note, "text")
+    return "\n".join(
+        line[:-1] if line.startswith("Label: ") and line.endswith("original reaction is unknown..") else line
+        for line in text.split("\n"))
+
+
 def record_table(rows, fields):
     if rows:
         st.dataframe(pd.DataFrame([{label: formatter(r, key) for label, key, formatter in fields}
@@ -101,7 +109,7 @@ def chart_review(snapshot, key, context=None, *, patient=None, history_only=Fals
                     st.caption("Follow-up grouped by linked exposure; original encounter attribution and recorded times are preserved.")
                 for note in groups.get("clinical_notes", []):
                     with st.expander(f"Clinical note · recorded {note['recorded_at']}"):
-                        st.text(display(note, "text"))
+                        st.text(narrative_presentation(note))
     if history_only:
         return
     with structured:

@@ -135,6 +135,8 @@ def export_experiment_package(db, run, *, clinical_only=False):
 
 
 def import_experiment_package(db,data):
+    from .packages import require_import_type
+    require_import_type(data, 'experiment-research')
     m,variant,baseline,reality,doc,mutation=inspect_experiment_package(data)
     require(reality is not None,"Clinical-only packages cannot restore experimental lineage")
     rid,did,aid=m["reality_run_id"],m["documentation_run_id"],m["attachment_run_id"]
